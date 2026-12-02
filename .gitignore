@@ -3,6 +3,7 @@
 /config.toml.bak
 /.env
 /storage/
+/.local/
 /.idea/
 /app/services/__pycache__
 /app/__pycache__/

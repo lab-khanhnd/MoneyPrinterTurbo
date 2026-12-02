@@ -1,3 +1,4 @@
+import ast
 import io
 import json
 import os
@@ -5,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import chdir, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
@@ -14,6 +15,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 import cli
 from app.config import config as app_config
+from app.models import schema as app_schema
+from app.models.schema import VideoTransitionMode
+from app.services.state import MemoryState
+from app.utils.logging_utils import force_utf8_console
 
 
 class TestCli(unittest.TestCase):
@@ -49,6 +54,26 @@ class TestCli(unittest.TestCase):
 
         self.assertEqual(default_params.video_fit_mode.value, "cover")
         self.assertEqual(contain_params.video_fit_mode.value, "contain")
+
+    def test_zoom_transition_modes_are_reachable_from_the_cli(self):
+        # Every transition the render pipeline understands must also be
+        # selectable from the CLI. Deriving the expectation from the enum stops
+        # the two lists from drifting apart again.
+        cli_modes = set(cli._TRANSITION_MODE_VALUES.values()) - {None}
+        pipeline_modes = {
+            mode.value
+            for mode in VideoTransitionMode
+            if mode is not VideoTransitionMode.none
+        }
+        self.assertEqual(cli_modes, pipeline_modes)
+
+        zoom_params = cli.build_video_params(
+            cli.parse_args(
+                ["--video-subject", "test", "--video-transition-mode", "zoom-in"]
+            )
+        )
+
+        self.assertEqual(zoom_params.video_transition_mode.value, "ZoomIn")
 
     def test_complete_script_can_replace_video_subject(self):
         args = cli.parse_args(["--video-script", "完整的视频文案"])
@@ -125,7 +150,7 @@ class TestCli(unittest.TestCase):
             patch("app.services.task.start", return_value=result),
             patch("app.utils.utils.get_uuid", return_value="task-unicode"),
         ):
-            cli._force_utf8_console()
+            force_utf8_console()
             code = cli.run_cli(
                 ["--video-subject", "Unicode test", "--stop-at", "script"]
             )
@@ -169,6 +194,31 @@ class TestCli(unittest.TestCase):
         self.assertIn("stage=audio", log_error.call_args.args[0])
         self.assertIn("TTS request timed out", log_error.call_args.args[0])
 
+    def test_run_cli_prints_completed_videos_when_a_batch_fails(self):
+        """Partial video results remain machine-readable with a failed exit code."""
+        failure = {
+            "task_id": "partial-cli",
+            "state": -1,
+            "progress": 75,
+            "failed_stage": "video",
+            "failed_video_index": 2,
+            "error": "OSError: encoder failed",
+            "videos": ["final-1.mp4"],
+            "combined_videos": ["combined-1.mp4"],
+        }
+        with (
+            patch("app.services.task.start", return_value=failure),
+            patch("app.utils.utils.get_uuid", return_value="partial-cli"),
+            patch.object(cli, "prepare_cli_files"),
+            patch("builtins.print") as print_mock,
+        ):
+            code = cli.run_cli(["--video-subject", "Coffee", "--video-count", "3"])
+        self.assertEqual(code, 1)
+        print_mock.assert_called_once()
+        self.assertEqual(json.loads(print_mock.call_args.args[0]), {
+            "task_id": "partial-cli", "result": failure,
+        })
+
     def test_subtitle_enabled_by_default(self):
         args = cli.parse_args(["--video-subject", "test"])
         params = cli.build_video_params(args)
@@ -208,6 +258,74 @@ class TestCli(unittest.TestCase):
         self.assertEqual(
             cli.build_video_params(args).video_source, "volcengine_seedance"
         )
+
+    def test_wavespeed_video_source_requires_explicit_charge_confirmation(self):
+        # WaveSpeed is the WebUI's original per-request billed generator, gated
+        # on the same "Confirm WaveSpeed Charge" checkbox the siblings use.
+        # Rejecting the source outright kept the CLI from reaching a generator
+        # that config.example.toml advertises.
+        with self.assertRaises(SystemExit) as raised:
+            cli.parse_args(["--video-subject", "test", "--video-source", "wavespeed"])
+        self.assertEqual(raised.exception.code, 2)
+
+        args = cli.parse_args(
+            [
+                "--video-subject",
+                "test",
+                "--video-source",
+                "wavespeed",
+                "--confirm-wavespeed-charge",
+            ]
+        )
+        self.assertEqual(cli.build_video_params(args).video_source, "wavespeed")
+
+    def test_wavespeed_confirmation_is_not_required_before_material_stage(self):
+        args = cli.parse_args(
+            [
+                "--video-subject",
+                "test",
+                "--video-source",
+                "wavespeed",
+                "--stop-at",
+                "script",
+            ]
+        )
+        self.assertEqual(args.video_source, "wavespeed")
+
+    def test_batch_wavespeed_source_uses_global_charge_confirmation(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "tasks.json"
+            manifest.write_text(
+                json.dumps([{"video_subject": "ws", "video_source": "wavespeed"}]),
+                encoding="utf-8",
+            )
+            with patch("app.services.task.start") as start:
+                rejected = cli.run_cli(
+                    ["--batch-file", str(manifest), "--stop-at", "materials"]
+                )
+            self.assertEqual(rejected, 2)
+            start.assert_not_called()
+
+            with (
+                patch(
+                    "app.services.task.start",
+                    return_value={"state": 1, "materials": ["ok"]},
+                ) as start,
+                patch("app.utils.utils.get_uuid", return_value="task-ws"),
+                redirect_stdout(io.StringIO()),
+            ):
+                accepted = cli.run_cli(
+                    [
+                        "--batch-file",
+                        str(manifest),
+                        "--stop-at",
+                        "materials",
+                        "--confirm-wavespeed-charge",
+                    ]
+                )
+
+            self.assertEqual(accepted, 0)
+            start.assert_called_once()
 
     def test_ofox_video_source_requires_explicit_charge_confirmation(self):
         with self.assertRaises(SystemExit) as raised:
@@ -330,6 +448,182 @@ class TestCli(unittest.TestCase):
             ]
         )
         self.assertEqual(args.video_source, "metaso_minimax")
+
+    def test_muapi_video_source_requires_explicit_charge_confirmation(self):
+        with self.assertRaises(SystemExit) as raised:
+            cli.parse_args(
+                ["--video-subject", "test", "--video-source", "muapi"]
+            )
+        self.assertEqual(raised.exception.code, 2)
+
+        args = cli.parse_args(
+            [
+                "--video-subject",
+                "test",
+                "--video-source",
+                "muapi",
+                "--confirm-muapi-charge",
+            ]
+        )
+        self.assertEqual(cli.build_video_params(args).video_source, "muapi")
+
+    def test_muapi_confirmation_is_not_required_before_material_stage(self):
+        args = cli.parse_args(
+            [
+                "--video-subject",
+                "test",
+                "--video-source",
+                "muapi",
+                "--stop-at",
+                "script",
+            ]
+        )
+        self.assertEqual(args.video_source, "muapi")
+
+    def test_batch_muapi_source_uses_global_charge_confirmation(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "tasks.json"
+            manifest.write_text(
+                json.dumps(
+                    [{"video_subject": "MuAPI batch task", "video_source": "muapi"}]
+                ),
+                encoding="utf-8",
+            )
+            with patch("app.services.task.start") as start:
+                rejected = cli.run_cli(
+                    ["--batch-file", str(manifest), "--stop-at", "materials"]
+                )
+            self.assertEqual(rejected, 2)
+            start.assert_not_called()
+
+            with (
+                patch(
+                    "app.services.task.start",
+                    return_value={"state": 1, "materials": ["ok"]},
+                ) as start,
+                patch("app.utils.utils.get_uuid", return_value="task-muapi"),
+                redirect_stdout(io.StringIO()),
+            ):
+                accepted = cli.run_cli(
+                    [
+                        "--batch-file",
+                        str(manifest),
+                        "--stop-at",
+                        "materials",
+                        "--confirm-muapi-charge",
+                    ]
+                )
+
+            self.assertEqual(accepted, 0)
+            start.assert_called_once()
+
+    def test_useapi_video_source_requires_explicit_charge_confirmation(self):
+        with self.assertRaises(SystemExit) as raised:
+            cli.parse_args(
+                ["--video-subject", "test", "--video-source", "useapi"]
+            )
+        self.assertEqual(raised.exception.code, 2)
+
+        args = cli.parse_args(
+            [
+                "--video-subject",
+                "test",
+                "--video-source",
+                "useapi",
+                "--confirm-useapi-charge",
+            ]
+        )
+        self.assertEqual(cli.build_video_params(args).video_source, "useapi")
+
+    def test_useapi_confirmation_is_not_required_before_material_stage(self):
+        args = cli.parse_args(
+            [
+                "--video-subject",
+                "test",
+                "--video-source",
+                "useapi",
+                "--stop-at",
+                "script",
+            ]
+        )
+        self.assertEqual(args.video_source, "useapi")
+
+    def test_useapi_image_source_needs_no_charge_confirmation(self):
+        # Nano Banana images on Google Flow spend no plan credits.
+        with patch.dict(app_config.app, {"useapi_image_model": "nano-banana-pro"}):
+            args = cli.parse_args(
+                ["--video-subject", "test", "--video-source", "useapi_image"]
+            )
+        params = cli.build_video_params(args)
+        self.assertEqual(params.video_source, "useapi_image")
+
+    def test_useapi_kling_image_model_requires_charge_confirmation(self):
+        # Kling images spend the user's Kling credits.
+        with patch.dict(app_config.app, {"useapi_image_model": "kling-kolors-v3-0"}):
+            with self.assertRaises(SystemExit) as raised, redirect_stderr(io.StringIO()):
+                cli.parse_args(
+                    ["--video-subject", "test", "--video-source", "useapi_image"]
+                )
+            self.assertEqual(raised.exception.code, 2)
+            args = cli.parse_args(
+                [
+                    "--video-subject",
+                    "test",
+                    "--video-source",
+                    "useapi_image",
+                    "--confirm-useapi-charge",
+                ]
+            )
+            self.assertEqual(args.video_source, "useapi_image")
+            with self.assertRaises(ValueError):
+                cli._validate_batch_task_params(
+                    cli.build_video_params(args),
+                    stop_at="materials",
+                    custom_position_is_explicit=False,
+                    wavespeed_charge_confirmed=False,
+                    seedance_charge_confirmed=False,
+                    ofox_charge_confirmed=False,
+                    metaso_minimax_charge_confirmed=False,
+                    muapi_charge_confirmed=False,
+                    useapi_charge_confirmed=False,
+                )
+
+    def test_batch_useapi_source_uses_global_charge_confirmation(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "tasks.json"
+            manifest.write_text(
+                json.dumps(
+                    [{"video_subject": "useapi batch task", "video_source": "useapi"}]
+                ),
+                encoding="utf-8",
+            )
+            with patch("app.services.task.start") as start:
+                rejected = cli.run_cli(
+                    ["--batch-file", str(manifest), "--stop-at", "materials"]
+                )
+            self.assertEqual(rejected, 2)
+            start.assert_not_called()
+
+            with (
+                patch(
+                    "app.services.task.start",
+                    return_value={"state": 1, "materials": ["ok"]},
+                ) as start,
+                patch("app.utils.utils.get_uuid", return_value="task-useapi"),
+                redirect_stdout(io.StringIO()),
+            ):
+                accepted = cli.run_cli(
+                    [
+                        "--batch-file",
+                        str(manifest),
+                        "--stop-at",
+                        "materials",
+                        "--confirm-useapi-charge",
+                    ]
+                )
+
+            self.assertEqual(accepted, 0)
+            start.assert_called_once()
 
     def test_batch_seedance_source_uses_global_charge_confirmation(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -535,6 +829,20 @@ class TestCli(unittest.TestCase):
         params = cli.build_video_params(args)
         self.assertEqual(params.bgm_type, "")
 
+    def test_video_music_providers_are_selectable_from_the_cli(self):
+        # --bgm-type must reach every video-matched music provider the runtime
+        # dispatches on, otherwise CLI users cannot use a mode the WebUI and the
+        # API already accept. Deriving the expectation from the runtime registry
+        # keeps the two lists from drifting apart again.
+        from app.services import task as task_service
+
+        for provider in sorted(task_service._VIDEO_MUSIC_PROVIDERS):
+            args = cli.parse_args(
+                ["--video-subject", "test", "--bgm-type", provider]
+            )
+            params = cli.build_video_params(args)
+            self.assertEqual(params.bgm_type, provider)
+
     def test_sonilo_prompt_implies_sonilo_bgm_mode(self):
         args = cli.parse_args(
             [
@@ -547,6 +855,52 @@ class TestCli(unittest.TestCase):
         params = cli.build_video_params(args)
         self.assertEqual(params.bgm_type, "sonilo")
         self.assertEqual(params.sonilo_bgm_prompt, "warm acoustic")
+
+    def test_video_music_prompt_reaches_every_ai_music_provider(self):
+        # video_music_prompt 与供应商无关，WebUI 为每个 AI 配乐供应商都写入
+        # 该字段。CLI 若只提供 Sonilo 专用参数，选中 ElevenLabs 的用户就无法
+        # 传提示词。期望值从运行时注册表推导，避免两份清单再次漂移。
+        from app.services import task as task_service
+
+        for provider in sorted(task_service._VIDEO_MUSIC_PROVIDERS):
+            args = cli.parse_args(
+                [
+                    "--video-subject",
+                    "test",
+                    "--bgm-type",
+                    provider,
+                    "--video-music-prompt",
+                    "warm acoustic",
+                ]
+            )
+            params = cli.build_video_params(args)
+            self.assertEqual(params.bgm_type, provider)
+            self.assertEqual(params.video_music_prompt, "warm acoustic")
+
+    def test_video_music_prompt_requires_an_ai_music_provider(self):
+        # 下游只在 AI 配乐供应商分支读取该提示词。同一个 --bgm-type random 在
+        # 没有提示词时仍然可用，说明这里的拒绝来自提示词与供应商的组合，而不是
+        # 参数本身不被识别。
+        cli.parse_args(["--video-subject", "test", "--bgm-type", "random"])
+        for bgm_type in ("random", "none"):
+            error_output = io.StringIO()
+            with redirect_stderr(error_output):
+                with self.assertRaises(SystemExit) as cm:
+                    cli.parse_args(
+                        [
+                            "--video-subject",
+                            "test",
+                            "--bgm-type",
+                            bgm_type,
+                            "--video-music-prompt",
+                            "warm acoustic",
+                        ]
+                    )
+            self.assertEqual(cm.exception.code, 2)
+            self.assertIn(
+                "--video-music-prompt requires --bgm-type sonilo or elevenlabs",
+                error_output.getvalue(),
+            )
 
     def test_local_material_filename_resolved_to_absolute_path(self):
         """After preprocess_video, material.url should be an absolute path, not a bare filename."""
@@ -640,7 +994,7 @@ class TestCli(unittest.TestCase):
                     "--bgm-type",
                     "custom",
                     "--stop-at",
-                    "script",
+                    "video",
                 ]
             )
 
@@ -674,13 +1028,14 @@ class TestCli(unittest.TestCase):
                     ]
                 )
                 params = cli.build_video_params(args)
+                params.subtitle_enabled = False
                 with patch(
                     "app.services.bgm.resolve_bgm_file",
                     side_effect=AssertionError(
                         "zero-volume BGM must not resolve a file"
                     ),
                 ) as resolver:
-                    cli.prepare_cli_files(params, stop_at="script")
+                    cli.prepare_cli_files(params, stop_at="video")
 
                 resolver.assert_not_called()
                 self.assertEqual(params.bgm_file, "")
@@ -704,12 +1059,13 @@ class TestCli(unittest.TestCase):
                     ]
                 )
                 params = cli.build_video_params(args)
+                params.subtitle_enabled = False
                 with patch.object(
                     bgm_service,
                     "resolve_bgm_file",
                     return_value=resolved_path,
                 ) as resolver:
-                    cli.prepare_cli_files(params, stop_at="script")
+                    cli.prepare_cli_files(params, stop_at="video")
 
                 resolver.assert_called_once_with(filename)
                 self.assertEqual(params.bgm_file, resolved_path)
@@ -729,6 +1085,7 @@ class TestCli(unittest.TestCase):
             ]
         )
         params = cli.build_video_params(args)
+        params.subtitle_enabled = False
         with (
             patch.object(
                 bgm_service,
@@ -737,7 +1094,7 @@ class TestCli(unittest.TestCase):
             ),
             self.assertRaisesRegex(ValueError, "storage/bgm or resource/songs"),
         ):
-            cli.prepare_cli_files(params, stop_at="script")
+            cli.prepare_cli_files(params, stop_at="video")
 
     def test_invalid_aspect_and_non_finite_numbers_are_argument_errors(self):
         invalid_argvs = [
@@ -780,9 +1137,7 @@ class TestCli(unittest.TestCase):
             absolute_file = Path(source_dir) / "absolute.jpg"
             relative_file.write_bytes(b"relative-video")
             absolute_file.write_bytes(b"absolute-image")
-            old_cwd = os.getcwd()
-            try:
-                os.chdir(source_dir)
+            with chdir(source_dir):
                 args = cli.parse_args(
                     [
                         "--video-subject",
@@ -796,8 +1151,6 @@ class TestCli(unittest.TestCase):
                 params = cli.build_video_params(args)
                 with patch("app.utils.utils.storage_dir", return_value=managed_dir):
                     cli.prepare_cli_files(params, stop_at="video")
-            finally:
-                os.chdir(old_cwd)
 
             prepared_paths = [Path(item.url) for item in params.video_materials]
             self.assertTrue(all(path.parent == Path(managed_dir) for path in prepared_paths))
@@ -845,9 +1198,7 @@ class TestCli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             audio_file = Path(temp_dir) / "voiceover.mp3"
             audio_file.write_bytes(b"audio")
-            old_cwd = os.getcwd()
-            try:
-                os.chdir(temp_dir)
+            with chdir(temp_dir):
                 args = cli.parse_args(
                     [
                         "--video-subject",
@@ -860,8 +1211,6 @@ class TestCli(unittest.TestCase):
                 )
                 params = cli.build_video_params(args)
                 cli.prepare_cli_files(params, stop_at="audio")
-            finally:
-                os.chdir(old_cwd)
 
             self.assertEqual(params.custom_audio_file, str(audio_file.resolve()))
 
@@ -1266,6 +1615,44 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 2)
         start.assert_not_called()
 
+    def test_video_clip_speed_is_reachable_from_the_cli(self):
+        """
+        WebUI 的滑块把 video_clip_speed 写进 config.toml，批量清单也接受该字段
+        （见 _validate_batch_task_params），但 VideoParams 把它硬编码成 1.0 而不是
+        读取 config.ui，因此单任务命令行此前既没有对应参数、也拿不到保存值。
+        """
+        explicit_params = cli.build_video_params(
+            cli.parse_args(["--video-subject", "test", "--video-clip-speed", "1.5"])
+        )
+        self.assertEqual(explicit_params.video_clip_speed, 1.5)
+
+        saved_args = cli.parse_args(["--video-subject", "test"])
+
+        with patch.dict(app_config.ui, {"video_clip_speed": 1.25}, clear=True):
+            saved_params = cli.build_video_params(saved_args)
+
+        self.assertEqual(saved_params.video_clip_speed, 1.25)
+
+    def test_video_clip_speed_range_matches_the_runtime_normalizer(self):
+        """
+        CLI 的取值范围必须与 app/utils/utils.py 的 normalize_clip_speed() 以及
+        WebUI 滑块一致，否则命令行会接受运行时随后改写的取值。
+        """
+        from app.utils import utils
+
+        self.assertEqual(cli._CLIP_SPEED_MIN, utils._CLIP_SPEED_MIN)
+        self.assertEqual(cli._CLIP_SPEED_MAX, utils._CLIP_SPEED_MAX)
+
+        for value in ("0.4", "3.0", "nan", "inf"):
+            error_output = io.StringIO()
+            with redirect_stderr(error_output):
+                with self.assertRaises(SystemExit) as cm:
+                    cli.parse_args(
+                        ["--video-subject", "test", "--video-clip-speed", value]
+                    )
+            self.assertEqual(cm.exception.code, 2)
+            self.assertIn("video-clip-speed", error_output.getvalue())
+
     def test_later_null_runtime_field_prevents_every_batch_task_from_starting(self):
         for field_name in ("video_aspect", "video_concat_mode"):
             with self.subTest(field_name=field_name), tempfile.TemporaryDirectory() as temp_dir:
@@ -1296,6 +1683,149 @@ class TestCli(unittest.TestCase):
                 self.assertEqual(code, 2)
                 start.assert_not_called()
 
+    def test_null_voice_name_does_not_stop_a_batch_that_never_narrates(self):
+        # A null voice_name in a manifest entry leaves the batch voice in place,
+        # so a task that stops before TTS runs as an entry without it does.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "tasks.json"
+            manifest.write_text(
+                json.dumps(
+                    [
+                        {"video_subject": "first subject"},
+                        {"video_subject": "second subject", "voice_name": None},
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            with (
+                patch(
+                    "app.services.task.start",
+                    return_value={"state": 1, "script": "ok"},
+                ) as start,
+                redirect_stdout(io.StringIO()),
+            ):
+                code = cli.run_cli(
+                    ["--batch-file", str(manifest), "--stop-at", "script"]
+                )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(start.call_count, 2)
+
+    def test_non_string_voice_name_is_an_invalid_batch_entry(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "tasks.json"
+            for voice_name in (0, False, {"nested": {"value": 1}}):
+                with self.subTest(voice_name=voice_name):
+                    manifest.write_text(
+                        json.dumps(
+                            [{"video_subject": "Coffee", "voice_name": voice_name}]
+                        ),
+                        encoding="utf-8",
+                    )
+                    with (
+                        patch("app.services.task.start") as start,
+                        patch("app.services.voice.tts") as tts,
+                        patch.object(cli.logger, "error") as log_error,
+                    ):
+                        code = cli.run_cli(
+                            ["--batch-file", str(manifest), "--stop-at", "audio"]
+                        )
+
+                    self.assertEqual(code, 2)
+                    self.assertIn("invalid batch task 1", str(log_error.call_args))
+                    start.assert_not_called()
+                    tts.assert_not_called()
+
+    def test_null_voice_name_narrates_with_the_batch_voice(self):
+        # The task gets the voice that the CLI resolved for the batch, here
+        # --voice-name, as the entry without voice_name does. With the null it
+        # failed at the audio stage with "'NoneType' object has no attribute
+        # 'strip'", after the tasks before it in the batch had run, and with an
+        # empty or whitespace-only voice_name with "Invalid voice ''.".
+        tts_voices = []
+
+        def record_tts(**kwargs):
+            tts_voices.append(kwargs["voice_name"])
+            return object()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "tasks.json"
+            manifest.write_text(
+                json.dumps(
+                    [
+                        {"video_script": "City night."},
+                        {"video_script": "City night.", "voice_name": None},
+                        {"video_script": "City night.", "voice_name": ""},
+                        {"video_script": "City night.", "voice_name": "   "},
+                        {
+                            "video_script": "City night.",
+                            "voice_name": " en-GB-SoniaNeural-Female ",
+                        },
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            with (
+                patch("app.utils.utils.storage_dir", return_value=temp_dir),
+                patch("app.services.state.state", MemoryState()),
+                patch("app.utils.utils.check_ffmpeg_ready", return_value=True),
+                patch("app.services.voice.tts", side_effect=record_tts),
+                patch("app.services.voice.get_audio_duration", return_value=2.0),
+                redirect_stdout(io.StringIO()),
+            ):
+                code = cli.run_cli(
+                    [
+                        "--batch-file",
+                        str(manifest),
+                        "--stop-at",
+                        "audio",
+                        "--voice-name",
+                        "en-US-JennyNeural-Female",
+                    ]
+                )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(tts_voices, ["en-US-JennyNeural"] * 4 + ["en-GB-SoniaNeural"])
+
+    def test_null_voice_name_keeps_the_task_narration_audio(self):
+        # A task that brings its own narration never calls TTS, with or
+        # without a voice.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            narration = Path(temp_dir) / "narration.mp3"
+            narration.write_bytes(b"audio")
+            manifest = Path(temp_dir) / "tasks.json"
+            manifest.write_text(
+                json.dumps(
+                    [
+                        {
+                            "video_script": "City night.",
+                            "voice_name": None,
+                            "custom_audio_file": "narration.mp3",
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            output = io.StringIO()
+            with (
+                patch("app.utils.utils.storage_dir", return_value=temp_dir),
+                patch("app.services.state.state", MemoryState()),
+                patch("app.utils.utils.check_ffmpeg_ready", return_value=True),
+                patch("app.services.voice.tts") as tts,
+                patch("app.services.voice.get_audio_duration", return_value=2.0),
+                redirect_stdout(output),
+            ):
+                code = cli.run_cli(
+                    ["--batch-file", str(manifest), "--stop-at", "audio"]
+                )
+
+        self.assertEqual(code, 0)
+        tts.assert_not_called()
+        self.assertEqual(
+            json.loads(output.getvalue())["tasks"][0]["result"]["audio_file"],
+            str(narration.resolve()),
+        )
+
     def test_batch_manifest_limits_size_and_task_count(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             oversized = Path(temp_dir) / "oversized.jsonl"
@@ -1315,6 +1845,21 @@ class TestCli(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "the limit is"):
                 cli._load_batch_manifest(str(too_many))
+
+    def test_batch_jsonl_preserves_unicode_line_separators_in_scripts(self):
+        entries = [
+            {"video_script": "First\u0085second\u2028third\u2029fourth"},
+            {"video_script": "Next task"},
+        ]
+        records = [json.dumps(entry, ensure_ascii=False) for entry in entries]
+        for newline in ("\n", "\r\n", "\r"):
+            with self.subTest(newline=newline), tempfile.TemporaryDirectory() as temp_dir:
+                manifest = Path(temp_dir) / "tasks.jsonl"
+                manifest.write_bytes(newline.join(records).encode("utf-8"))
+
+                _, parsed = cli._load_batch_manifest(str(manifest))
+
+                self.assertEqual(parsed, entries)
 
     def test_batch_jsonl_error_reports_source_line(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1346,9 +1891,7 @@ class TestCli(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            old_cwd = os.getcwd()
-            try:
-                os.chdir(working_dir)
+            with chdir(working_dir):
                 with (
                     patch(
                         "app.services.task.start",
@@ -1360,8 +1903,6 @@ class TestCli(unittest.TestCase):
                     code = cli.run_cli(
                         ["--batch-file", str(manifest), "--stop-at", "audio"]
                     )
-            finally:
-                os.chdir(old_cwd)
 
         self.assertEqual(code, 0)
         self.assertEqual(
@@ -1396,9 +1937,7 @@ class TestCli(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            old_cwd = os.getcwd()
-            try:
-                os.chdir(working_dir)
+            with chdir(working_dir):
                 with (
                     patch(
                         "app.services.task.start",
@@ -1411,8 +1950,6 @@ class TestCli(unittest.TestCase):
                     code = cli.run_cli(
                         ["--batch-file", str(manifest), "--stop-at", "materials"]
                     )
-            finally:
-                os.chdir(old_cwd)
 
             prepared_file = Path(
                 start.call_args.kwargs["params"].video_materials[0].url
@@ -1433,9 +1970,7 @@ class TestCli(unittest.TestCase):
                 json.dumps([{"video_subject": "global audio"}]),
                 encoding="utf-8",
             )
-            old_cwd = os.getcwd()
-            try:
-                os.chdir(working_dir)
+            with chdir(working_dir):
                 with (
                     patch(
                         "app.services.task.start",
@@ -1454,8 +1989,6 @@ class TestCli(unittest.TestCase):
                             "audio",
                         ]
                     )
-            finally:
-                os.chdir(old_cwd)
 
         self.assertEqual(code, 0)
         self.assertEqual(
@@ -1868,6 +2401,108 @@ class TestCliUiDefaults(unittest.TestCase):
 
         self.assertEqual(params.subtitle_position, "custom")
         self.assertEqual(params.custom_position, 42.5)
+
+    def test_two_thirds_bottom_subtitle_position_is_supported(self):
+        """
+        WebUI 的「距底部 2/3」会把 two_thirds_bottom 写进 config.toml，
+        app/services/video.py 也按该取值渲染。CLI 此前只认识另外四个位置，
+        导致同一个 config.toml 在两个入口产出不同画面。
+        """
+        explicit_params = cli.build_video_params(
+            cli.parse_args(
+                [
+                    "--video-subject",
+                    "test",
+                    "--subtitle-position",
+                    "two_thirds_bottom",
+                ]
+            )
+        )
+        self.assertEqual(explicit_params.subtitle_position, "two_thirds_bottom")
+
+        saved_args = cli.parse_args(["--video-subject", "test"])
+
+        with patch.dict(
+            app_config.ui, {"subtitle_position": "two_thirds_bottom"}, clear=True
+        ):
+            saved_params = cli.build_video_params(saved_args)
+
+        self.assertEqual(saved_params.subtitle_position, "two_thirds_bottom")
+
+    def test_subtitle_positions_stay_aligned_with_the_webui(self):
+        """
+        两个入口共享同一份 config.toml，因此 CLI 必须接受 WebUI 能保存的每一个
+        字幕位置，否则保存值会在命令行入口被静默换成 bottom。
+        """
+        source = (Path(__file__).parent.parent.parent / "webui" / "Main.py").read_text(
+            encoding="utf-8"
+        )
+        webui_positions = set()
+        for node in ast.walk(ast.parse(source)):
+            if not isinstance(node, ast.Assign) or not any(
+                isinstance(target, ast.Name) and target.id == "subtitle_positions"
+                for target in node.targets
+            ):
+                continue
+            webui_positions = {
+                ast.literal_eval(element.elts[1]) for element in node.value.elts
+            }
+
+        self.assertTrue(webui_positions)
+        self.assertEqual(
+            sorted(webui_positions - set(cli._SUBTITLE_POSITION_VALUES)), []
+        )
+
+    def test_subtitle_style_options_follow_the_flag_then_the_saved_value(self):
+        """
+        展示模式与入场动画随「逐词字幕 + 弹跳动画」加入，当时只改了 WebUI 与模型
+        字段默认值：命令行既没有开关，也不显式读取 [ui] 保存值。
+        """
+        for flag, field, value in (
+            ("--subtitle-display-mode", "subtitle_display_mode", "word_by_word"),
+            ("--subtitle-animation", "subtitle_animation", "pop_spring"),
+        ):
+            with self.subTest(field=field):
+                explicit = cli.build_video_params(
+                    cli.parse_args(["--video-subject", "test", flag, value])
+                )
+                self.assertEqual(getattr(explicit, field), value)
+
+                args = cli.parse_args(["--video-subject", "test"])
+                with patch.dict(app_config.ui, {field: value}, clear=True):
+                    saved = cli.build_video_params(args)
+                self.assertEqual(getattr(saved, field), value)
+
+    def test_subtitle_style_values_stay_aligned_with_the_model_and_the_webui(self):
+        """
+        取值必须与 app/models/schema.py 的权威枚举一致，并覆盖 WebUI 下拉框能保存
+        的每一个值；将来新增模式时这里会先失败，避免再次出现「WebUI 支持、命令行
+        不支持」的落差。
+        """
+        for cli_values, model_values in (
+            (cli._SUBTITLE_DISPLAY_MODE_VALUES, app_schema._SUBTITLE_DISPLAY_MODES),
+            (cli._SUBTITLE_ANIMATION_VALUES, app_schema._SUBTITLE_ANIMATIONS),
+        ):
+            self.assertEqual(sorted(cli_values), sorted(model_values))
+
+        source = (Path(__file__).parent.parent.parent / "webui" / "Main.py").read_text(
+            encoding="utf-8"
+        )
+        for name, cli_values in (
+            ("subtitle_display_modes", cli._SUBTITLE_DISPLAY_MODE_VALUES),
+            ("subtitle_animations", cli._SUBTITLE_ANIMATION_VALUES),
+        ):
+            webui_values = set()
+            for node in ast.walk(ast.parse(source)):
+                if any(
+                    isinstance(target, ast.Name) and target.id == name
+                    for target in getattr(node, "targets", [])
+                ):
+                    webui_values = {
+                        ast.literal_eval(element.elts[1])
+                        for element in node.value.elts
+                    }
+            self.assertEqual(sorted(webui_values - set(cli_values)), [], name)
 
     def test_unusable_saved_subtitle_position_falls_back(self):
         """超出取值范围的保存位置回退到内置默认值。"""

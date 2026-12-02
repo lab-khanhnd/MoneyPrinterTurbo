@@ -2,6 +2,7 @@ import math
 import os
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 from typing import BinaryIO
 from uuid import uuid4
@@ -19,8 +20,33 @@ _INTERNAL_UPLOAD_PREFIX = ".bgm-upload-"
 _WINDOWS_INVALID_FILENAME_CHARS = frozenset('<>:"|?*')
 _WINDOWS_RESERVED_FILENAMES = frozenset(
     {"CON", "PRN", "AUX", "NUL"}
-    | {f"COM{index}" for index in range(1, 10)}
-    | {f"LPT{index}" for index in range(1, 10)}
+    | {f"{prefix}{number}" for prefix in ("COM", "LPT") for number in range(1, 10)}
+    # Win32 把 Latin-1 上标数字 ¹、²、³ 也识别为设备编号，因此与普通数字保留名
+    # 同等处理，避免 COM¹.mp3 绕过保护。清单与 webui/Main.py 的下载文件名规则一致。
+    | {f"{prefix}{number}" for prefix in ("COM", "LPT") for number in ("¹", "²", "³")}
+)
+# 文件名会原样进入日志、API 响应和 WebUI 界面，因此除路径分隔符与 Win32 保留名外，
+# 还要拒绝所有控制符和会改变显示形态的字符。此前只拦截 ord < 32（C0 控制符），
+# 漏掉了同一类问题的另一半：
+# * C1 控制符 U+007F-U+009F：U+0085 会被部分日志查看器渲染成换行，一个文件名就能
+#   伪造出额外的、看起来独立的日志行。
+# * 双向文本控制符 U+200E/U+200F/U+202A-U+202E/U+2066-U+2069：U+202E 之后的字符会被
+#   反向渲染，"photo\u202egnp.mp3" 在资源管理器和日志里看起来像另一个扩展名。
+# * U+2028/U+2029（Unicode 行/段分隔符）同样能在一行日志里制造视觉换行。
+# 这些字符都无法在文件名输入框里键入，正常上传不受影响；判定与
+# app/controllers/base.py 的 normalize_task_id 一致（那边直接用 isprintable）。
+_UNSAFE_FILENAME_CHARACTERS = frozenset(
+    chr(code)
+    for code in (
+        *range(0x00, 0x20),
+        *range(0x7F, 0xA0),
+        0x200E,
+        0x200F,
+        0x2028,
+        0x2029,
+        *range(0x202A, 0x202F),
+        *range(0x2066, 0x206A),
+    )
 )
 # MoviePy 最终通过 FFmpeg 解码背景音乐，因此不需要人为限制为 MP3。这里仅开放
 # 主流且语义明确的音频扩展名，避免把 MP4 等带视频容器误当作背景音乐上传。
@@ -94,7 +120,7 @@ def sanitize_upload_filename(filename: str) -> str:
         not safe_name
         or safe_name in {".", ".."}
         or len(safe_name) > 255
-        or any(ord(character) < 32 for character in safe_name)
+        or any(character in _UNSAFE_FILENAME_CHARACTERS for character in safe_name)
         or any(character in _WINDOWS_INVALID_FILENAME_CHARS for character in safe_name)
         or safe_name.lower().startswith(_INTERNAL_UPLOAD_PREFIX)
     ):
@@ -117,6 +143,64 @@ def sanitize_upload_filename(filename: str) -> str:
     return safe_name
 
 
+# Decode errors are a few short lines, so the head of stderr is enough to tell
+# that FFmpeg complained; the rest is read and dropped to keep the pipe moving.
+_FFMPEG_STDERR_KEEP_BYTES = 4096
+_FFMPEG_PIPE_CHUNK_BYTES = 4096
+
+
+def _drain_stderr_head(stream: BinaryIO, head: bytearray) -> None:
+    for chunk in iter(lambda: stream.read(_FFMPEG_PIPE_CHUNK_BYTES), b""):
+        room = _FFMPEG_STDERR_KEEP_BYTES - len(head)
+        if room > 0:
+            head.extend(chunk[:room])
+
+
+def _decode_first_audio_stream(
+    command: list[str], timeout_seconds: int
+) -> tuple[int, bool, bytes]:
+    """
+    运行解码命令，返回退出码、是否解出至少一个数据包以及 stderr 开头部分。
+
+    framecrc 每个数据包输出一行，长音频的输出会很长，因此逐行读取并只记住
+    是否见过数据包，同时让 FFmpeg 继续跑完，以便发现文件后段的解码错误。
+    """
+    timed_out = threading.Event()
+    stderr_head = bytearray()
+    saw_packet = False
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    ) as process:
+
+        def expire() -> None:
+            # A timer that fires just after FFmpeg exits must not turn a
+            # finished validation into a timeout.
+            if process.poll() is None:
+                timed_out.set()
+                process.kill()
+
+        drain = threading.Thread(
+            target=_drain_stderr_head, args=(process.stderr, stderr_head), daemon=True
+        )
+        drain.start()
+        timer = threading.Timer(timeout_seconds, expire)
+        timer.start()
+        try:
+            for line in process.stdout:
+                if not saw_packet and line.strip() and not line.startswith(b"#"):
+                    saw_packet = True
+            returncode = process.wait()
+        except BaseException:
+            process.kill()
+            raise
+        finally:
+            timer.cancel()
+            drain.join()
+    if timed_out.is_set():
+        raise subprocess.TimeoutExpired(command, timeout_seconds)
+    return returncode, saw_packet, bytes(stderr_head)
+
+
 def _validate_audio(file_path: str, timeout_seconds: int = 30) -> None:
     """
     仅使用项目当前配置的 FFmpeg 验证文件包含可完整解码的音频流。
@@ -127,31 +211,43 @@ def _validate_audio(file_path: str, timeout_seconds: int = 30) -> None:
     命中音频帧头的误判。文件可以包含专辑封面等附加流，但只校验第一条音频流。
     """
     try:
-        decoded = subprocess.run(
+        returncode, saw_packet, stderr_head = _decode_first_audio_stream(
             [
                 utils.get_ffmpeg_binary(),
                 "-nostdin",
                 "-v",
                 "error",
                 "-xerror",
+                # Uploaded files must be self-contained media, not playlists
+                # that cause validation/rendering to read adjacent files or URLs.
+                "-protocol_whitelist",
+                "file,pipe",
+                "-format_whitelist",
+                "mp3,mov,aac,wav,flac,ogg,asf",
                 "-i",
                 file_path,
                 "-map",
                 "0:a:0",
+                # framecrc writes one stdout line per decoded packet, so a
+                # header-only WAV produces none. -progress out_time_us is not
+                # usable here: FFmpeg 6.1 reports 0 for clips under ~0.13 s.
                 "-f",
-                "null",
+                "framecrc",
                 "-",
             ],
-            capture_output=True,
-            timeout=timeout_seconds,
-            check=False,
+            timeout_seconds,
         )
     except subprocess.TimeoutExpired as exc:
         raise BgmServiceError("FFmpeg background music validation timed out") from exc
     except OSError as exc:
         raise BgmServiceError("failed to run FFmpeg for background music validation") from exc
-    if decoded.returncode != 0:
+    # FFmpeg 6.1 prints "Header missing" for a damaged MP3 yet exits 0 under
+    # -xerror, and -v error leaves only decode errors on stderr, so any
+    # stderr output fails validation as well.
+    if returncode != 0 or stderr_head.strip():
         raise BgmUploadError("uploaded file must contain a decodable audio stream")
+    if not saw_packet:
+        raise BgmUploadError("uploaded file must contain nonempty decodable audio")
 
 
 def validate_audio_file(file_path: str, timeout_seconds: int = 120) -> None:
@@ -271,10 +367,10 @@ def save_bgm_upload(filename: str, source: BinaryIO) -> str:
         _remove_staged_file(temp_path)
 
 
-def list_bgm_files() -> list[str]:
-    """列出用户上传和内置的可用背景音乐。"""
+def _list_bgm_files(directories: tuple[str, ...]) -> list[str]:
+    """按目录优先级枚举安全且受支持的背景音乐文件。"""
     files_by_name: dict[str, str] = {}
-    for directory in (utils.song_dir(), uploaded_bgm_dir(create=True)):
+    for directory in directories:
         if not os.path.isdir(directory):
             continue
         for name in sorted(os.listdir(directory), key=str.lower):
@@ -300,9 +396,42 @@ def list_bgm_files() -> list[str]:
     return [files_by_name[name] for name in sorted(files_by_name, key=str.lower)]
 
 
+def list_builtin_bgm_files() -> list[str]:
+    """
+    列出随项目分发的内置背景音乐。
+
+    WebUI 的“预设歌曲”和设置预设导入导出只使用这一列表，确保保存的文件名
+    可以在另一台使用相同版本的设备上恢复；用户上传文件仍由自定义音乐管理。
+    """
+    return _list_bgm_files((utils.song_dir(),))
+
+
+def list_bgm_files() -> list[str]:
+    """列出用户上传和内置的可用背景音乐，重名时优先使用上传文件。"""
+    return _list_bgm_files((utils.song_dir(), uploaded_bgm_dir(create=True)))
+
+
+def resolve_builtin_bgm_file(unsafe_path: str) -> str:
+    """按文件名解析内置背景音乐，并拒绝路径、未知文件和用户上传文件。"""
+    if not unsafe_path:
+        raise ValueError("background music filename is required")
+
+    filename = str(unsafe_path)
+    if filename != os.path.basename(filename):
+        raise ValueError("preset background music must use a filename")
+
+    files_by_name = {
+        os.path.basename(file_path): file_path for file_path in list_builtin_bgm_files()
+    }
+    if filename not in files_by_name:
+        raise ValueError("preset background music is not available")
+    return files_by_name[filename]
+
+
 def resolve_bgm_file(unsafe_path: str) -> str:
     """
-    在用户上传目录和内置歌曲目录中解析 BGM，并拒绝两个白名单之外的路径。
+    在用户上传目录和内置歌曲目录中解析 BGM，并拒绝两个白名单之外的路径与上传
+    中断遗留的暂存文件。
 
     文件名优先命中用户目录，同时保留 `output000.mp3`、绝对白名单路径和
     `./resource/songs/output000.mp3` 等旧用法。新上传文件使用 UUID，正常情况下
@@ -313,6 +442,13 @@ def resolve_bgm_file(unsafe_path: str) -> str:
         or Path(unsafe_path).suffix.lower() not in SUPPORTED_BGM_EXTENSIONS
     ):
         raise ValueError("unsupported background music path")
+    if os.path.basename(str(unsafe_path)).lower().startswith(_INTERNAL_UPLOAD_PREFIX):
+        # 上传预检与最终保存都会在同一个目录里短暂创建 ``.bgm-upload-`` 前缀的
+        # 中间文件。它们带有合法的音频扩展名，但尚未完成校验，``_list_bgm_files``
+        # 已经把它们排除在随机 BGM 之外；解析入口必须给出同一个结论，否则
+        # API/CLI 传入的名称可以命中一个写入中断、内容不完整的中间文件。
+        # 用户传入的名称按不区分大小写比较，与 Windows/macOS 的文件系统一致。
+        raise ValueError("background music upload staging files are not selectable")
 
     candidates = [unsafe_path]
     if not os.path.isabs(unsafe_path):
