@@ -1,0 +1,102 @@
+[
+ {
+  "index": 1,
+  "subject": "01-cat-doi-con-giun",
+  "task_id": "3187fccc-66a5-4649-b136-013d3d1e7da3",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "CẮT ĐÔI CON GIUN?",
+  "t2": "CÒN LẠI MẤY CON?",
+  "status": "audio_done"
+ },
+ {
+  "index": 2,
+  "subject": "02-rua-chui-ra-khoi-mai",
+  "task_id": "9feaa8af-e62d-4444-b166-2418de4ec9c3",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "RÙA CHUI RA KHỎI MAI?",
+  "t2": "BÍ MẬT NẰM DƯỚI LỚP MAI",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-voi-so-chuot-hay-so-ong",
+  "task_id": "bc61a005-bea8-43fc-9782-4d0accbef595",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "VOI SỢ CHUỘT?",
+  "t2": "THỨ VOI SỢ NHỎ HƠN NHIỀU",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-nhim-ban-long-gai",
+  "task_id": "971a805f-593b-4dfa-b664-1ccb76678508",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "NHÍM BẮN LÔNG GAI?",
+  "t2": "BÍ MẬT Ở ĐẦU MỖI CHIẾC GAI",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-lemming-lao-xuong-bien",
+  "task_id": "c5f83d1e-b1de-4c93-97d8-96c6daf45800",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "LEMMING LAO XUỐNG BIỂN?",
+  "t2": "AI ĐỨNG SAU CẢNH QUAY?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-sung-te-giac-la-than-duoc",
+  "task_id": "79672e49-9824-4b6d-a437-ba80962c0027",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "SỪNG TÊ GIÁC LÀ THẦN DƯỢC?",
+  "t2": "NÓ LÀM TỪ THỨ BẠN CÓ TRÊN TAY",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-ruoi-song-1-ngay",
+  "task_id": "d3cc944d-1042-4d60-81d1-3640128f3aa6",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "RUỒI CHỈ SỐNG 1 NGÀY?",
+  "t2": "CÓ LOÀI CÒN NGẮN HƠN NHIỀU",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-cham-vao-canh-buom",
+  "task_id": "00699ad6-66a3-4283-981c-9a8e664cbcf0",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "CHẠM VÀO CÁNH BƯỚM?",
+  "t2": "LỚP PHẤN ĐÓ LÀ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-ho-trang-la-loai-rieng",
+  "task_id": "646ecf22-6b81-4637-b8ee-bfab77dfce17",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "HỔ TRẮNG LÀ LOÀI RIÊNG?",
+  "t2": "TẤT CẢ BẮT ĐẦU TỪ 1 CON",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-ca-map-khong-bi-ung-thu",
+  "task_id": "65164792-8808-44c9-88d6-4ff5206fda25",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "CÁ MẬP KHÔNG BỊ UNG THƯ?",
+  "t2": "AI BỊA RA CHUYỆN NÀY?",
+  "status": "audio_done"
+ }
+]

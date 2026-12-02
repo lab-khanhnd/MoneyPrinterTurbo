@@ -1,0 +1,102 @@
+[
+ {
+  "index": 1,
+  "subject": "01-thac-angel-979-met",
+  "task_id": "1bddd9f7-41a2-46ca-a2a5-9097e12da121",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "THÁC NƯỚC CAO NHẤT THẾ GIỚI?",
+  "t2": "TÊN NÓ ĐẾN TỪ AI?",
+  "status": "audio_done"
+ },
+ {
+  "index": 2,
+  "subject": "02-mat-sahara-richat",
+  "task_id": "0ca6ff7b-6720-4249-91e0-11cccac91cae",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "CON MẮT GIỮA SAHARA?",
+  "t2": "AI ĐÃ TẠO RA NÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-ho-natron-hong-hac",
+  "task_id": "615d9549-5954-4729-b6da-33598903361e",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "HỒ NƯỚC BIẾN CHIM THÀNH ĐÁ?",
+  "t2": "VẬY SAO HỒNG HẠC VẪN Ở ĐÂY?",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-nui-roraima-2-ti-nam",
+  "task_id": "2f42a581-e92e-4bd1-b70c-737c639d09a1",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "NGỌN NÚI ĐỈNH PHẲNG NHƯ BÀN?",
+  "t2": "TRÊN ĐỈNH CÓ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-suoi-grand-prismatic",
+  "task_id": "9bc4dce2-b0ca-488d-8ed2-9f2db8ce6f44",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "SUỐI NƯỚC MÀU CẦU VỒNG?",
+  "t2": "AI ĐÃ TÔ MÀU NÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-dallol-noi-nong-nhat",
+  "task_id": "c98eca72-b168-4b85-8224-719c25bc8395",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "NƠI NÓNG NHẤT TRÁI ĐẤT?",
+  "t2": "SỰ SỐNG CŨNG BỎ CUỘC?",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-atacama-sa-mac-no-hoa",
+  "task_id": "a152a2ad-7b42-4c67-bd4f-81718e85f217",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "NƠI CHƯA TỪNG CÓ MƯA?",
+  "t2": "RỒI MỘT NGÀY...",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-thac-victoria-khoi-biet-gam",
+  "task_id": "9300fe7b-2621-4095-8803-a0ed8317db25",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "THÁC NƯỚC BỐC KHÓI?",
+  "t2": "AI DÁM BƠI SÁT MÉP?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-tsingy-rung-da",
+  "task_id": "f8bd29a2-e436-4dd6-bb3e-169039c875ea",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "KHU RỪNG LÀM BẰNG ĐÁ?",
+  "t2": "AI SỐNG ĐƯỢC Ở ĐÂY?",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-ha-long-tung-la-dat-lien",
+  "task_id": "56e4d083-da2c-4425-8353-9a6d9fc73256",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "VỊNH HẠ LONG 20.000 NĂM TRƯỚC?",
+  "t2": "TRÔNG KHÁC HẲN BÂY GIỜ",
+  "status": "audio_done"
+ }
+]

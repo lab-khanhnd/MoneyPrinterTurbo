@@ -1,0 +1,92 @@
+[
+ {
+  "index": 2,
+  "subject": "02-voyager-1-cach-trai-dat-1-ngay-anh-sang",
+  "task_id": "0c8d6536-4484-4b9b-a373-70a0526af7f2",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "1 NGÀY ÁNH SÁNG ĐI XA?",
+  "t2": "TÀU NÀY ĐANG Ở ĐÓ!",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-artemis-ii-ky-luc-406771-km",
+  "task_id": "3f5a7c99-970c-42d6-9cb0-4aa57b3b8bf0",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "406.771 KM TỪ TRÁI ĐẤT?",
+  "t2": "AI VỪA BAY TỚI ĐÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-thien-ha-280-trieu-nam-sau-big-bang",
+  "task_id": "64067c3d-a111-4811-80d7-703f8322051f",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "NHÌN LẠI 13,5 TỈ NĂM?",
+  "t2": "WEBB THẤY GÌ Ở ĐÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-ho-den-36-ti-mat-troi-dang-ngu",
+  "task_id": "33e4cdbf-e3e1-43c8-b744-3f3f8cf85678",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "HỐ ĐEN 36 TỈ MẶT TRỜI?",
+  "t2": "SAO NÓ LẠI IM LẶNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-da-sao-hoa-dom-bao-perseverance",
+  "task_id": "b5ea1528-c879-4bdd-a24c-ef729b8dce63",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "ĐÁ SAO HỎA CÓ ĐỐM BÁO?",
+  "t2": "NASA NÓI GÌ TRÊN NATURE?",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-3i-atlas-gia-hon-he-mat-troi",
+  "task_id": "a3098653-553c-41f3-8b5f-1e71db9acaa3",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "VẬT LẠ GIÀ 7 TỈ NĂM?",
+  "t2": "TỪ ĐÂU BAY TỚI?",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-enceladus-hop-chat-huu-co-tuoi",
+  "task_id": "bf55db31-b11c-4bbf-ae55-63daefc56512",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "TÀU LAO QUA VÒI NƯỚC 18 KM/S?",
+  "t2": "HỨNG ĐƯỢC GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-betelgeuse-co-ban-dong-hanh",
+  "task_id": "bac37c07-0e44-4e01-b885-8820e32d9738",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "SIÊU SAO KHỔNG LỒ CÓ BẠN?",
+  "t2": "NÓ ĐANG BAY TRONG SAO!",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-parker-692000-kmh-lao-vao-mat-troi",
+  "task_id": "cae135a4-53ee-4fcc-9f4c-09cd733b51a4",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "692.000 KM/H LAO VÀO SAO?",
+  "t2": "VẬT NÀO CHỊU NỔI?",
+  "status": "audio_done"
+ }
+]

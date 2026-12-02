@@ -1,0 +1,102 @@
+[
+ {
+  "index": 1,
+  "subject": "01-tia-set-nong-gap-5-lan-mat-troi",
+  "task_id": "77945a8b-e0db-4e6c-a175-30844d01feac",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "TIA SÉT NÓNG CỠ NÀO?",
+  "t2": "TRỜI NẮNG VẪN CÓ SÉT?",
+  "status": "audio_done"
+ },
+ {
+  "index": 2,
+  "subject": "02-voi-goi-nhau-bang-ten-rieng",
+  "task_id": "ac9dd306-ae77-4244-afea-851e95e19945",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "VOI CÓ TÊN RIÊNG?",
+  "t2": "MÁY TÍNH ĐÃ NGHE RA ĐIỀU GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-son-doong-hang-lon-nhat-the-gioi",
+  "task_id": "e5133891-8393-4ac3-b7a1-f4fab3b36ddb",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "HANG LỚN NHẤT THẾ GIỚI?",
+  "t2": "BÊN TRONG CÓ CẢ... MÂY?",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-cuc-quang-xuat-hien-o-mexico",
+  "task_id": "bd86a108-4393-44d6-afab-c661e43bf4fc",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "CỰC QUANG Ở MEXICO?",
+  "t2": "NHƯNG CHƯA PHẢI LỚN NHẤT...",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-rua-bien-quay-ve-noi-sinh-ra",
+  "task_id": "659de854-a3bb-429c-a946-e77196212fc1",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "RÙA CON VỪA BÒ RA BIỂN...",
+  "t2": "25 NĂM SAU NÓ SẼ LÀM GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-krakatoa-am-thanh-lon-nhat-lich-su",
+  "task_id": "d74a8e1a-fb6c-4bd4-88f0-a8dccb4dfbb7",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "ÂM THANH LỚN NHẤT LỊCH SỬ?",
+  "t2": "NGHE THẤY TỪ BAO XA?",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-chim-canh-cut-bo-nhin-an-4-thang",
+  "task_id": "1279db0c-615b-4158-a87b-0622b3e023a1",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "BỐ NHỊN ĂN 4 THÁNG?",
+  "t2": "CÒN CHIM MẸ ĐI ĐÂU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-sa-mac-sahara-nuoi-rung-amazon",
+  "task_id": "c25956bd-4335-4d3c-b5c6-c5a24178760e",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "SA MẠC NUÔI RỪNG MƯA?",
+  "t2": "THỨ GÌ BAY QUA ĐẠI DƯƠNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-dinh-everest-tung-la-day-bien",
+  "task_id": "df1bca7c-317c-449c-80c2-e723f52194ce",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "ĐỈNH EVEREST TỪNG Ở ĐÂU?",
+  "t2": "VÀ NÓ CHƯA DỪNG LẠI...",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-sao-tren-troi-nhieu-hon-cat",
+  "task_id": "1705c6f6-3020-4f8b-881b-7f3018e84e22",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "SAO NHIỀU HƠN CÁT?",
+  "t2": "AI ĐÃ ĐẾM ĐƯỢC?",
+  "status": "audio_done"
+ }
+]

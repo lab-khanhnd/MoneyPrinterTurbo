@@ -1,6 +1,7 @@
 .DS_Store
 /config.toml
 /config.toml.bak
+/.env
 /storage/
 /.idea/
 /app/services/__pycache__
@@ -29,7 +30,6 @@ venv/
 .venv
 
 # Debug and test files
-CLAUDE.md
 debug/
 debug_*.py
 test_*.py
@@ -42,3 +42,14 @@ htmlcov/
 .codegraph
 /docs/superpowers
 .understand-anything
+
+client_secret.json
+yt_token.json
+
+# Local-only (secrets, big media, personal settings)
+settings.json
+/.claude/*
+!/.claude/skills/
+/resource/songs/*.mp3
+*.mp4
+*.wav.bak

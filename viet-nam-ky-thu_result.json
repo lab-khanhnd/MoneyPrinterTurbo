@@ -1,0 +1,102 @@
+[
+ {
+  "index": 1,
+  "subject": "01-trang-an-dao-dau-lau-kong",
+  "task_id": "89ff0a8d-f89b-4db2-90eb-7adb243ea6e3",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "KING KONG Ở VIỆT NAM?",
+  "t2": "AI ĐẾN ĐÂY TRƯỚC KONG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 2,
+  "subject": "02-ho-khanh-tim-lai-hang-lon-nhat",
+  "task_id": "79b1e21e-a7dc-4bf7-b000-f87e65e0bc53",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "TÌM RA RỒI LẠI ĐÁNH MẤT?",
+  "t2": "AI TÌM LẠI ĐƯỢC NÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-rua-hoan-kiem-chi-con-2-con",
+  "task_id": "904f69c6-5002-4051-bf6d-c43cde3eaea6",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "CẢ THẾ GIỚI CÒN 2 CON?",
+  "t2": "VẬY CÒN HY VỌNG KHÔNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-mui-ca-mau-lan-bien-100-met",
+  "task_id": "d7543509-6c42-4fd7-8f7c-fcb0e92c9913",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "ĐẤT TỰ MỌC RA BIỂN?",
+  "t2": "NHƯNG PHÍA BÊN KIA THÌ SAO?",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-fansipan-cao-them-4-met",
+  "task_id": "bfb6579c-0fb2-4b2c-9779-265ce1c2dc09",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "FANSIPAN CAO 3.143 MÉT?",
+  "t2": "CON SỐ NÀY CÒN ĐÚNG KHÔNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-ham-tu-san-sau-hon-700-met",
+  "task_id": "06b25fe9-6b68-4574-8c50-19d8b31180ba",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "HẺM VỰC SÂU HƠN 700 MÉT?",
+  "t2": "AI ĐÃ MỞ ĐƯỜNG QUA ĐÂY?",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-thac-ban-gioc-2-quoc-gia",
+  "task_id": "4ea98b8e-147a-486e-a33c-167d3621db4b",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "THÁC NƯỚC CỦA 2 QUỐC GIA?",
+  "t2": "ĐỨNG BÊN NÀO ĐẸP HƠN?",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-vooc-cha-va-1300-con-son-tra",
+  "task_id": "99c30aed-e15e-49c4-a933-3ffba548801f",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "NỮ HOÀNG LINH TRƯỞNG?",
+  "t2": "VÌ SAO BỤNG LUÔN TRÒN CĂNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-ly-son-dao-nui-lua",
+  "task_id": "384f3352-79e7-414e-b8fb-004d1f8c9a8a",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "VIỆT NAM CÓ NÚI LỬA?",
+  "t2": "MIỆNG NÚI LỬA GIỜ THÀNH GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-mu-cang-chai-ruong-dap-tay",
+  "task_id": "52914453-23ce-4f12-a1dd-cbf59c5cf216",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "RUỘNG BẬC THANG ĐẮP BẰNG TAY?",
+  "t2": "VÌ SAO MỖI NĂM CHỈ 1 LẦN?",
+  "status": "audio_done"
+ }
+]

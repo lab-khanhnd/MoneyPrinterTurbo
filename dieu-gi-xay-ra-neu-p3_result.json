@@ -1,0 +1,102 @@
+[
+ {
+  "index": 21,
+  "subject": "21-nuoc-bien-dang-1-met",
+  "task_id": "0a495e8e-55d6-4bfe-9025-6400fbcc97d5",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "NƯỚC BIỂN DÂNG THÊM 1 MÉT?",
+  "t2": "MIỀN TÂY CAO BAO NHIÊU MÉT?",
+  "status": "audio_done"
+ },
+ {
+  "index": 22,
+  "subject": "22-troi-38-do-ma-am-60-phan-tram",
+  "task_id": "b44f75a4-bcf0-4fd8-91e6-e7d34312b57a",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "TRỜI 38 ĐỘ MÀ ẨM 60%?",
+  "t2": "NHIỆT KẾ ĐANG GIẤU BẠN ĐIỀU GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 23,
+  "subject": "23-ngu-6-tieng-moi-dem-2-tuan",
+  "task_id": "fab030f0-2011-42a3-9546-90e3b8e236c0",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "NGỦ 6 TIẾNG MỖI ĐÊM?",
+  "t2": "BẠN SẼ KHÔNG HỀ NHẬN RA...",
+  "status": "audio_done"
+ },
+ {
+  "index": 24,
+  "subject": "24-di-bo-10000-buoc-moi-ngay",
+  "task_id": "5f17a7ac-5779-4c99-ac42-f3040eed4ff8",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "ĐI BỘ 10.000 BƯỚC MỖI NGÀY?",
+  "t2": "CON SỐ NÀY TỪ ĐÂU RA?",
+  "status": "audio_done"
+ },
+ {
+  "index": 25,
+  "subject": "25-uong-1-lon-nuoc-ngot-moi-ngay",
+  "task_id": "d5b204b8-20ad-4a0f-9050-0fe03b4a981f",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "UỐNG 1 LON NƯỚC NGỌT MỖI NGÀY?",
+  "t2": "SAU 1 NĂM LÀ BAO NHIÊU KG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 26,
+  "subject": "26-tien-mat-bien-mat-hoan-toan",
+  "task_id": "cb99f0eb-988d-48e6-88ae-4e4fd0688eb9",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "TIỀN MẶT BIẾN MẤT HOÀN TOÀN?",
+  "t2": "NƯỚC ĐI ĐẦU ĐANG QUAY XE?",
+  "status": "audio_done"
+ },
+ {
+  "index": 27,
+  "subject": "27-trai-dat-mat-tu-truong",
+  "task_id": "759bb78a-9c9a-4b1e-952b-379ec98d5b32",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "TRÁI ĐẤT MẤT TỪ TRƯỜNG?",
+  "t2": "HÀNG XÓM CỦA TA ĐÃ TRẢ GIÁ...",
+  "status": "audio_done"
+ },
+ {
+  "index": 28,
+  "subject": "28-khong-cat-toc-ca-doi",
+  "task_id": "800b54a9-ae37-4eb8-a5b6-95b3fdf419e3",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "KHÔNG CẮT TÓC CẢ ĐỜI?",
+  "t2": "TÓC DÀI ĐƯỢC BAO NHIÊU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 29,
+  "subject": "29-tieu-hanh-tinh-60-met-roi-xuong",
+  "task_id": "f2e6eeb4-b253-40d9-a191-227d0569f530",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "TIỂU HÀNH TINH 60 MÉT RƠI XUỐNG?",
+  "t2": "NĂM 2025 NASA ĐÃ BÁO ĐỘNG...",
+  "status": "audio_done"
+ },
+ {
+  "index": 30,
+  "subject": "30-moi-nha-chi-sinh-1-con",
+  "task_id": "afce4adb-445e-4a67-8d33-805c1a04966f",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "MỖI NHÀ CHỈ SINH 1 CON?",
+  "t2": "NHÌN SANG HÀN QUỐC MÀ XEM...",
+  "status": "audio_done"
+ }
+]

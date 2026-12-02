@@ -1,0 +1,102 @@
+[
+ {
+  "index": 1,
+  "subject": "01-bien-tu-phat-sang-xanh",
+  "task_id": "1d2e32ce-2bec-48d9-87ef-f89262f4c9b9",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "BIỂN TỰ PHÁT SÁNG?",
+  "t2": "AI BẬT ĐÈN DƯỚI NƯỚC?",
+  "status": "audio_done"
+ },
+ {
+  "index": 2,
+  "subject": "02-da-tu-di-chuyen-thung-lung-chet",
+  "task_id": "c5b1be34-2d3b-40e1-b55c-757fe4b9c34c",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "ĐÁ TỰ ĐI TRÊN SA MẠC?",
+  "t2": "AI ĐÃ ĐẨY CHÚNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-cau-vong-la-vong-tron",
+  "task_id": "f48da237-0b08-41b0-a051-caf02c1a74b7",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "CẦU VỒNG HÌNH GÌ THẬT?",
+  "t2": "BẠN CHƯA TỪNG THẤY ĐỦ!",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-mua-ca-tu-bau-troi",
+  "task_id": "227f9549-4ddc-41c8-8982-d204114992f0",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "TRỜI MƯA RA CÁ?",
+  "t2": "CÁ TỪ ĐÂU RƠI XUỐNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-sao-tho-nhe-hon-nuoc",
+  "task_id": "047640c6-e0ff-4be8-8c4c-dae76009de7c",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "SAO THỔ NỔI TRÊN NƯỚC?",
+  "t2": "BỂ NƯỚC NÀO ĐỦ TO?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-dau-chan-mat-trang-ton-tai-trieu-nam",
+  "task_id": "04b1fbc9-c4f6-4f54-9902-008a3e99841e",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "DẤU CHÂN TRÊN MẶT TRĂNG?",
+  "t2": "BAO LÂU MỚI BIẾN MẤT?",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-mot-thia-sao-neutron-nang-ti-tan",
+  "task_id": "aa110390-58eb-430a-bb2c-80088cc73e83",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "MỘT THÌA SAO NEUTRON",
+  "t2": "NẶNG BAO NHIÊU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-khi-dot-vo-hinh-nua-so-nguoi-khong-thay",
+  "task_id": "32249d73-5389-4da7-bb87-947b7fe25432",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "BẠN THẤY KHỈ ĐỘT KHÔNG?",
+  "t2": "VÌ SAO NÃO BỎ SÓT?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-mat-trang-troi-xa-trai-dat-3-8-cm",
+  "task_id": "20e3fd35-3699-4f82-a0dd-8824a4cb487c",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "MẶT TRĂNG ĐANG BỎ ĐI?",
+  "t2": "MỖI NĂM XA BAO NHIÊU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-set-danh-nhieu-lan-empire-state",
+  "task_id": "fd27e0e1-afc3-4ff8-a1a5-91869112f751",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "SÉT KHÔNG ĐÁNH 2 LẦN?",
+  "t2": "TÒA NHÀ NÀY BỊ BAO LẦN?",
+  "status": "audio_done"
+ }
+]

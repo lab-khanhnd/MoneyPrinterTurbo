@@ -112,7 +112,7 @@ class VideoParams(BaseModel):
     voice_rate: Optional[float] = 1.0
     bgm_type: Optional[str] = "random"
     bgm_file: Optional[str] = ""
-    bgm_volume: Optional[float] = 0.2
+    bgm_volume: Optional[float] = 0.3
     # 视频配乐供应商共用提示词，WebUI 新任务统一写入该字段。保留下面的
     # Sonilo 专用字段以兼容旧任务记录和现有 CLI 参数。
     video_music_prompt: str = Field(default="", max_length=2000)
@@ -128,6 +128,10 @@ class VideoParams(BaseModel):
     subtitle_animation: Optional[str] = config.ui.get(
         "subtitle_animation", "none"
     )  # none, pop_spring
+    # 字幕关键词高亮：命中这些短语（不区分大小写）或含数字的词用高亮色绘制。
+    subtitle_highlight_words: List[str] = []
+    subtitle_highlight_color: Optional[str] = "#FFE600"
+    subtitle_shake: bool = False  # từ khoá highlight rung nhẹ khi hiện (chỉ với vị trí custom)
     custom_position: float = config.ui.get("custom_position", 70.0)
     font_name: Optional[str] = "STHeitiMedium.ttc"
     text_fore_color: Optional[str] = "#FFFFFF"
@@ -151,7 +155,7 @@ class SubtitleRequest(BaseModel):
     voice_rate: Optional[float] = 1.2
     bgm_type: Optional[str] = "random"
     bgm_file: Optional[str] = ""
-    bgm_volume: Optional[float] = 0.2
+    bgm_volume: Optional[float] = 0.3
     subtitle_position: Optional[str] = config.ui.get("subtitle_position", "bottom")
     subtitle_display_mode: Optional[str] = config.ui.get(
         "subtitle_display_mode", "sentence"
@@ -176,7 +180,7 @@ class AudioRequest(BaseModel):
     voice_rate: Optional[float] = 1.2
     bgm_type: Optional[str] = "random"
     bgm_file: Optional[str] = ""
-    bgm_volume: Optional[float] = 0.2
+    bgm_volume: Optional[float] = 0.3
     video_source: Optional[str] = "local"
 
 

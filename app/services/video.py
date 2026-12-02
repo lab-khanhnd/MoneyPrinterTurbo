@@ -91,6 +91,14 @@ _SUPPORTED_VIDEO_CODECS = (
     "h264_videotoolbox",
 )
 _runtime_disabled_video_codecs = set()
+# (upstream 6d26398) MoviePy pipes sRGB frames, and ffmpeg's default RGB→YUV matrix is BT.601 with no
+# color tags, while players and YouTube decode untagged HD as BT.709 and shift the colors. Convert with
+# the BT.709 matrix and tag the stream; setparams writes the tags the -color_* flags alone do not.
+_BT709_VIDEO_FILTER = (
+    "scale=out_color_matrix=bt709:out_range=tv,"
+    "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
+)
+_BT709_FFMPEG_PARAMS = ["-vf", _BT709_VIDEO_FILTER]
 
 
 def _get_required_video_duration(audio_duration: float) -> float:
@@ -298,6 +306,7 @@ def _write_videofile_with_codec_fallback(clip, output_file: str, codec: str, **k
     硬件编码器是否可用不仅取决于 FFmpeg，还取决于显卡、驱动和当前运行环境。
     生成任务不能因为高级编码器不可用而整体失败，所以这里把回退集中处理。
     """
+    kwargs.setdefault("ffmpeg_params", _BT709_FFMPEG_PARAMS)
     effective_codec = _get_effective_video_codec(codec)
     try:
         clip.write_videofile(output_file, codec=effective_codec, **kwargs)
@@ -357,6 +366,8 @@ def concat_video_clips_with_ffmpeg(
             codec,
             "-threads",
             str(threads or 2),
+            "-vf",
+            _BT709_VIDEO_FILTER,
             "-pix_fmt",
             "yuv420p",
         ]
@@ -1050,6 +1061,75 @@ def subtitle_font_supports_text(font_path: str, text: str) -> bool:
     return _subtitle_font_supports_sample(font_path, sample)
 
 
+def _highlight_spans(text: str, phrases: list[str]) -> list[bool]:
+    """逐字符标记是否高亮：命中关键词短语（忽略大小写，换行视同空格）或含数字的词。"""
+    flat = text.replace("\n", " ").lower()
+    marks = [False] * len(text)
+    for phrase in phrases or []:
+        phrase = " ".join(phrase.lower().split())
+        if not phrase:
+            continue
+        start = flat.find(phrase)
+        while start >= 0:
+            for i in range(start, start + len(phrase)):
+                marks[i] = True
+            start = flat.find(phrase, start + len(phrase))
+    i = 0
+    while i < len(text):
+        if text[i].isspace():
+            i += 1
+            continue
+        j = i
+        while j < len(text) and not text[j].isspace():
+            j += 1
+        if any(c.isdigit() for c in text[i:j]):
+            for k in range(i, j):
+                marks[k] = True
+        i = j
+    return marks
+
+
+def _render_highlighted_text_clip(
+    text, font_path, font_size, color, highlight_color, stroke_color, stroke_width,
+    interline, width, phrases,
+):
+    """
+    TextClip 只支持单色。需要关键词高亮时用 PIL 逐段绘制：每行居中，命中的字符
+    段换成高亮色，描边与 TextClip 保持一致，返回透明背景 ImageClip。
+    """
+    font = ImageFont.truetype(font_path, font_size)
+    marks = _highlight_spans(text, phrases)
+    lines, pos = [], 0
+    for line in text.split("\n"):
+        lines.append((line, marks[pos:pos + len(line)]))
+        pos += len(line) + 1
+    ascent, descent = font.getmetrics()
+    line_h = ascent + descent
+    sw = int(math.ceil(stroke_width))
+    margin_y = max(int(font_size * 0.3), sw * 2)
+    height = len(lines) * line_h + (len(lines) - 1) * interline + 2 * margin_y
+    img = Image.new("RGBA", (int(width), int(height)), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    y = margin_y
+    for line, line_marks in lines:
+        x = (width - font.getlength(line)) / 2
+        k = 0
+        while k < len(line):
+            hi = line_marks[k]
+            j = k
+            while j < len(line) and line_marks[j] == hi:
+                j += 1
+            chunk = line[k:j]
+            draw.text(
+                (x, y), chunk, font=font, fill=highlight_color if hi else color,
+                stroke_width=sw, stroke_fill=stroke_color,
+            )
+            x += font.getlength(chunk)
+            k = j
+        y += line_h + interline
+    return ImageClip(np.asarray(img))
+
+
 def generate_video(
     video_path: str,
     audio_path: str,
@@ -1144,6 +1224,11 @@ def generate_video(
             + stroke_padding
         )
 
+        # 关键词高亮只在圆角背景和无背景两种样式下生效（矩形背景样式保持单色）。
+        has_highlight = params.subtitle_highlight_words is not None and any(
+            _highlight_spans(wrapped_txt, params.subtitle_highlight_words)
+        )
+
         if rounded_bg_enabled:
             # 圆角背景需要贴合文字宽度，而不是沿用 90% 视频宽度。这里先用
             # PIL 测量最长一行文字，再加水平内边距，避免短字幕出现过宽底板。
@@ -1161,19 +1246,33 @@ def generate_video(
 
             box_w = max(1, min(int(max_width), text_w + 2 * pad_x))
             radius = max(8, int(params.font_size * 0.4))
-            text_clip = TextClip(
-                text=wrapped_txt,
-                font=font_path,
-                font_size=params.font_size,
-                color=params.text_fore_color,
-                bg_color=None,
-                stroke_color=params.stroke_color,
-                stroke_width=params.stroke_width,
-                interline=interline,
-                size=(box_w, None),
-                text_align="center",
-                margin=(0, text_clip_margin_y),
-            )
+            if has_highlight:
+                text_clip = _render_highlighted_text_clip(
+                    wrapped_txt,
+                    font_path,
+                    params.font_size,
+                    params.text_fore_color,
+                    params.subtitle_highlight_color or "#FFE600",
+                    params.stroke_color,
+                    params.stroke_width,
+                    interline,
+                    box_w,
+                    params.subtitle_highlight_words,
+                )
+            else:
+                text_clip = TextClip(
+                    text=wrapped_txt,
+                    font=font_path,
+                    font_size=params.font_size,
+                    color=params.text_fore_color,
+                    bg_color=None,
+                    stroke_color=params.stroke_color,
+                    stroke_width=params.stroke_width,
+                    interline=interline,
+                    size=(box_w, None),
+                    text_align="center",
+                    margin=(0, text_clip_margin_y),
+                )
             clip_h = max(clip_h, text_clip.h)
             bg_clip = _rounded_subtitle_background_clip(
                 width=box_w,
@@ -1217,6 +1316,19 @@ def generate_video(
             _clip = CompositeVideoClip(
                 [bg_clip, text_clip.with_position(text_position)],
                 size=size,
+            )
+        elif has_highlight:
+            _clip = _render_highlighted_text_clip(
+                wrapped_txt,
+                font_path,
+                params.font_size,
+                params.text_fore_color,
+                params.subtitle_highlight_color or "#FFE600",
+                params.stroke_color,
+                params.stroke_width,
+                interline,
+                int(max_width),
+                params.subtitle_highlight_words,
             )
         else:
             size = (
@@ -1290,7 +1402,17 @@ def generate_video(
             custom_y = max(
                 min_y, min(custom_y, max_y)
             )  # Constrain the y value within the valid range
-            _clip = _clip.with_position(("center", custom_y))
+            if getattr(params, "subtitle_shake", False) and has_highlight:
+                # Từ khoá rung nhẹ khi vừa hiện (biên độ ~6px, tắt dần trong ~0.4s).
+                base_x = (video_width - _clip.w) / 2.0
+
+                def _shake_pos(t, _bx=base_x, _by=custom_y):
+                    amp = 6.0 * math.exp(-t * 8.0)
+                    return (_bx + amp * math.sin(t * 90.0), _by + amp * math.cos(t * 75.0))
+
+                _clip = _clip.with_position(_shake_pos)
+            else:
+                _clip = _clip.with_position(("center", custom_y))
         else:  # center
             _clip = _clip.with_position(("center", "center"))
         return _clip
@@ -1358,13 +1480,19 @@ def generate_video(
             try:
                 bgm_effects = [
                     afx.MultiplyVolume(params.bgm_volume),
-                    afx.AudioFadeOut(3),
                 ]
                 # 服务内解析的随机/自定义音乐可能比成片短，需要循环铺满；任务层
                 # 通过 override 传入的文件表示提供商已经完成时长适配。这里依据
                 # 文件来源决定是否循环，避免今后每增加一个提供商都修改名称白名单。
+                # AudioLoop 必须在 AudioFadeOut 之前应用，否则每个循环周期末尾
+                # 都会出现 fade-out，导致音乐反复淡出再突然回来。
                 if bgm_file_override is None:
                     bgm_effects.append(afx.AudioLoop(duration=video_clip.duration))
+                # Fade-out 统一放在最后，只在最终音频的结尾淡出一次。
+                # 短视频限制到时长的 15%，避免整段音乐都在淡出中度过。
+                fade_duration = min(3.0, video_clip.duration * 0.15)
+                if fade_duration > 0:
+                    bgm_effects.append(afx.AudioFadeOut(fade_duration))
                 bgm_source_clip = clip_stack.enter_context(AudioFileClip(bgm_file))
                 bgm_clip = bgm_source_clip.with_effects(bgm_effects)
                 audio_clip = CompositeAudioClip([audio_clip, bgm_clip])
@@ -1423,7 +1551,7 @@ def render_image_zoom_video(image_path: str, clip_duration: int = 5) -> str:
         try:
             # Output the video to a file.
             video_file = f"{image_path}.mp4"
-            final_clip.write_videofile(video_file, fps=30, logger=None)
+            final_clip.write_videofile(video_file, fps=30, logger=None, ffmpeg_params=_BT709_FFMPEG_PARAMS)
             return video_file
         finally:
             close_clip(final_clip)

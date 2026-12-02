@@ -1,0 +1,102 @@
+[
+ {
+  "index": 1,
+  "subject": "01-ho-baikal-1-phan-5-nuoc-ngot",
+  "task_id": "1763592b-b77d-4122-aca2-349065913902",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "1/5 NƯỚC NGỌT TRONG 1 HỒ?",
+  "t2": "CỔ HƠN CẢ LOÀI NGƯỜI?",
+  "status": "audio_done"
+ },
+ {
+  "index": 2,
+  "subject": "02-kim-tu-thap-giza-cao-nhat-3800-nam",
+  "task_id": "e51dd616-8ce3-4e1b-b620-e71b82eb026f",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "KỶ LỤC CAO NHẤT 3.800 NĂM?",
+  "t2": "AI PHÁ ĐƯỢC KỶ LỤC?",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-sao-kim-ngay-dai-hon-nam",
+  "task_id": "5d4f290a-acdf-4194-b632-98c5976a4a3a",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "NGÀY DÀI HƠN NĂM?",
+  "t2": "MẶT TRỜI MỌC Ở ĐÂU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-salar-de-uyuni-sa-mac-guong",
+  "task_id": "f6aacb25-3aea-452a-85b4-50909ad7f184",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "SA MẠC BIẾN THÀNH GƯƠNG?",
+  "t2": "DƯỚI LỚP MUỐI CÓ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-nui-lua-dung-nham-den-500-do",
+  "task_id": "7459d986-e6ae-4340-b337-394bcaf91174",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "DUNG NHAM CHỈ 500 ĐỘ?",
+  "t2": "SAO NÓ ĐEN NHƯ THAN?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-pando-47000-than-cay-1-sinh-vat",
+  "task_id": "d63053a5-7c3d-4f13-ab5f-1139444b0fb5",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "47.000 CÂY LÀ 1 SINH VẬT?",
+  "t2": "NÓ NẶNG BAO NHIÊU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-tromso-mat-troi-khong-lan-70-ngay",
+  "task_id": "73ce749d-83a0-4fd4-b367-973a14021ccd",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "70 NGÀY KHÔNG CÓ ĐÊM?",
+  "t2": "NGƯỜI DÂN NGỦ KIỂU GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-andromeda-co-dam-vao-ngan-ha",
+  "task_id": "70c7ec80-ae3c-4383-8667-defd1518867d",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "ANDROMEDA SẼ ĐÂM VÀO TA?",
+  "t2": "NHƯNG CÓ CHẮC KHÔNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-ho-sut-tieu-trai-sau-662-met",
+  "task_id": "5ab68629-4f7c-42d1-baf7-10982714d2f6",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "HỐ SÂU 662 MÉT?",
+  "t2": "DƯỚI ĐÁY CÓ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-rung-ngap-man-giu-carbon-gap-4-lan",
+  "task_id": "7a7ca6ef-5754-430b-bd00-2c82c0acd0e2",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "RỪNG NÀO GIỮ NHIỀU CARBON?",
+  "t2": "NÓ ẨN Ở ĐÂU?",
+  "status": "audio_done"
+ }
+]

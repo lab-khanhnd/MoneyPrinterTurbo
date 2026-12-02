@@ -1,0 +1,102 @@
+[
+ {
+  "index": 1,
+  "subject": "01-song-nazare-26-met",
+  "task_id": "92c3c705-6947-4473-8f22-d7b1d7a72ec0",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "SÓNG CAO 26 MÉT?",
+  "t2": "VÌ SAO NÓ TO ĐẾN THẾ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 2,
+  "subject": "02-cay-hyperion-116-met",
+  "task_id": "594814eb-4b01-4975-94d7-3ce896a9569a",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "CÂY CAO 116 MÉT?",
+  "t2": "VÌ SAO KHÔNG AI ĐƯỢC ĐẾN?",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-rai-mariana-sau-hon-everest",
+  "task_id": "3e72b477-7ab9-4e76-9f9d-fe4dc7759b98",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "SÂU HƠN CẢ EVEREST?",
+  "t2": "DƯỚI ĐÁY CÓ THỨ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-muc-khong-lo-mat-27-cm",
+  "task_id": "d75aee76-cf92-4325-9cb0-463c9a730cd9",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "MẮT TO BẰNG QUẢ BÓNG?",
+  "t2": "AI ĐÃ NHÌN THẤY NÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-hoa-rafflesia-nang-11-kg",
+  "task_id": "b4d6e39d-8dc4-4ea8-b4f9-69efdfeb2103",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "BÔNG HOA NẶNG 11 KG?",
+  "t2": "NÓ MỌC RA TỪ ĐÂU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-ca-dory-ngoai-doi-that",
+  "task_id": "a824e9ea-a9c2-4993-9423-900d8c62d0b6",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "CÁ DORY NGOÀI ĐỜI THẬT?",
+  "t2": "NÓ GIẤU THỨ GÌ Ở ĐUÔI?",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-soc-rang-kiem-scrat-co-that",
+  "task_id": "e58bcf90-fca0-467e-8738-c8673354085a",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "SÓC RĂNG KIẾM CÓ THẬT?",
+  "t2": "NHƯNG NÓ CÓ PHẢI LÀ SÓC?",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-pumbaa-lon-buou-ngoai-doi",
+  "task_id": "5e1615ba-eac7-4fe2-863d-dbd553d4ed36",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "PUMBAA NGOÀI ĐỜI THẬT?",
+  "t2": "AI MỚI LÀ TIMON THẬT?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-vua-julien-ngoai-doi-la-nu-hoang",
+  "task_id": "20d1669e-3a0d-4a43-8fab-852159376cff",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "VUA JULIEN NGOÀI ĐỜI?",
+  "t2": "CON ĐỰC ĐẤU NHAU BẰNG GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-voi-ma-mut-song-sau-kim-tu-thap",
+  "task_id": "d2cc57c0-dbf5-421e-9e40-5455eba7365f",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "MA MÚT SỐNG SAU KIM TỰ THÁP?",
+  "t2": "CHÚNG BIẾN MẤT VÌ ĐÂU?",
+  "status": "audio_done"
+ }
+]

@@ -516,6 +516,132 @@ def search_videos_pixabay(
     return []
 
 
+def search_images_pixabay(
+    search_term: str,
+    minimum_duration: int,
+    video_aspect: VideoAspect = VideoAspect.portrait,
+) -> List[MaterialInfo]:
+    """
+    在 Pixabay 图片库（非视频）中搜索素材，用于没有真实素材可用的题材
+    （如恐龙），返回可免费商用的图片而非临时生成的图片。
+
+    与 search_videos_pixabay 共用同一个 API Key 池，只是端点换成
+    /api/（图片）而不是 /api/videos/。返回的 MaterialInfo.duration
+    固定为 minimum_duration —— 图片没有原生时长，交给渲染阶段的
+    clip_duration 决定播放多久。
+    """
+    aspect = VideoAspect(video_aspect)
+    orientation = {
+        VideoAspect.portrait: "vertical",
+        VideoAspect.landscape: "horizontal",
+        VideoAspect.square: "all",
+    }.get(aspect, "all")
+
+    api_key = get_api_key("pixabay_api_keys")
+    params = {
+        "q": search_term,
+        "image_type": "all",  # 恐龙等题材没有真实照片，需要同时接受插画/矢量图
+        "orientation": orientation,
+        "per_page": 50,
+        "safesearch": "true",
+        "key": api_key,
+    }
+    query_url = f"https://pixabay.com/api/?{urlencode(params)}"
+    logger.info(
+        f"searching images on pixabay: term={search_term!r}, "
+        f"proxy_enabled={bool(config.proxy)}"
+    )
+
+    try:
+        r = requests.get(
+            query_url, proxies=config.proxy, verify=_get_tls_verify(), timeout=(30, 60)
+        )
+        status_code = int(getattr(r, "status_code", 200))
+        headers = getattr(r, "headers", {}) or {}
+        content_type = str(headers.get("content-type", ""))
+        retry_after = headers.get("retry-after")
+        cf_ray = headers.get("cf-ray")
+
+        if _is_cloudflare_challenge(r):
+            logger.error(
+                "pixabay image search was blocked by a Cloudflare challenge: "
+                f"status={status_code}, cf_ray={cf_ray or 'unknown'}. "
+                "Check the server network or proxy."
+            )
+            return []
+
+        if status_code == 429:
+            logger.error(
+                "pixabay image API rate limit exceeded: "
+                f"status=429, retry_after={retry_after or 'unknown'}"
+            )
+            return []
+
+        if status_code >= 400:
+            logger.error(
+                "pixabay image search request failed: "
+                f"status={status_code}, content_type={content_type or 'unknown'}"
+            )
+            return []
+
+        try:
+            response = r.json()
+        except ValueError:
+            logger.error(
+                "pixabay image search returned an unexpected non-JSON response: "
+                f"status={status_code}, content_type={content_type or 'unknown'}"
+            )
+            return []
+
+        if "hits" not in response:
+            logger.error("pixabay image search returned an unsupported response")
+            return []
+
+        image_items = []
+        for hit in response["hits"]:
+            image_url = hit.get("largeImageURL") or hit.get("webformatURL")
+            if not image_url:
+                continue
+            try:
+                width = int(hit.get("imageWidth", 0))
+                height = int(hit.get("imageHeight", 0))
+            except (TypeError, ValueError):
+                width = height = 0
+            item = MaterialInfo()
+            item.provider = "pixabay_image"
+            item.url = image_url
+            item.duration = minimum_duration
+            item.source_info = {
+                "provider": "pixabay_image",
+                "search_term": search_term,
+                "asset_id": (
+                    str(hit.get("id")) if hit.get("id") is not None else None
+                ),
+                "source_page": _safe_public_url(hit.get("pageURL")),
+                "creator": _creator_info(
+                    {
+                        "id": hit.get("user_id"),
+                        "name": hit.get("user"),
+                    }
+                ),
+                "rendition": {
+                    "id": None,
+                    "width": width,
+                    "height": height,
+                },
+            }
+            image_items.append(item)
+        return image_items
+    except Exception as e:
+        error_message = _redact_request_error(e, api_key)
+        logger.error(
+            "pixabay image search request failed: "
+            f"error={type(e).__name__}, detail={error_message}"
+        )
+
+    return []
+
+
 def search_videos_coverr(
     search_term: str,
     minimum_duration: int,
@@ -1562,6 +1688,102 @@ def _download_videos_openai_image_on_demand(
     return video_paths
 
 
+def _download_videos_pixabay_image_on_demand(
+    *,
+    task_id: str,
+    search_terms: List[str],
+    video_aspect: VideoAspect,
+    audio_duration: float,
+    max_clip_duration: int,
+    material_directory: str,
+) -> List[str]:
+    """
+    从 Pixabay 图片库搜索并下载素材，按脚本关键词顺序逐张下载，凑够所需
+    总时长立即停止。
+
+    Pixabay 图片搜索免费无按次计费，因此不需要 openai_image 那种“先付费
+    再判断”的谨慎语义，但复用同样的按需停止逻辑可以避免为用不到的画面
+    浪费下载和渲染时间。渲染成 mp4 片段的步骤与 openai_image 完全一致
+    （同一个 render_image_zoom_video 管线），因此直接复用 _render_openai_image_video。
+    """
+    if not material_directory:
+        material_directory = utils.task_dir(task_id)
+
+    video_paths: List[str] = []
+    material_sources: list[dict[str, Any]] = []
+    total_duration = 0.0
+
+    try:
+        required_duration = float(audio_duration)
+    except (TypeError, ValueError):
+        required_duration = 0.0
+    if required_duration <= 0:
+        logger.warning(
+            "skip pixabay image download because required audio duration is "
+            f"not positive: duration={audio_duration}"
+        )
+        _persist_material_sources(task_id, material_sources)
+        return video_paths
+
+    for search_term in search_terms:
+        items = search_images_pixabay(
+            search_term=search_term,
+            minimum_duration=max_clip_duration,
+            video_aspect=video_aspect,
+        )
+        for item in items:
+            image_bytes, failure_detail = _openai_image_download_bytes(
+                item.url, api_key=""
+            )
+            if image_bytes is None:
+                logger.error(
+                    f"pixabay image download failed: term={search_term!r}, "
+                    f"detail={failure_detail}"
+                )
+                continue
+            try:
+                image_path, width, height = _save_openai_image_file(
+                    image_bytes, material_directory
+                )
+            except _OpenAIImageDecodeError as e:
+                logger.error(
+                    "pixabay image response is not a decodable image, skipping: "
+                    f"term={search_term!r}, error={type(e).__name__}, detail={e}"
+                )
+                continue
+            video_file = _render_openai_image_video(image_path, max_clip_duration)
+            if not video_file:
+                continue
+            logger.info(f"pixabay image material rendered: {video_file}")
+            video_paths.append(video_file)
+            if isinstance(item.source_info, dict):
+                item.source_info.setdefault("rendition", {})
+                item.source_info["rendition"]["width"] = width
+                item.source_info["rendition"]["height"] = height
+            try:
+                material_sources.append(_material_source_record(item, video_file))
+            except Exception as source_error:
+                logger.warning(
+                    "failed to prepare generated material source record: "
+                    f"provider=pixabay_image, "
+                    f"error={type(source_error).__name__}, detail={source_error}"
+                )
+            total_duration += min(max_clip_duration, item.duration)
+            if total_duration >= required_duration:
+                break
+        if total_duration >= required_duration:
+            logger.info(
+                "downloaded pixabay images cover the required duration, stop "
+                f"downloading more: downloaded={total_duration:.1f}s, "
+                f"required={required_duration:.1f}s"
+            )
+            break
+
+    logger.success(f"downloaded and rendered {len(video_paths)} pixabay image materials")
+    _persist_material_sources(task_id, material_sources)
+    return video_paths
+
+
 def _search_videos_with_cache(
     provider: str,
     search_videos: Callable[..., List[MaterialInfo]],
@@ -1746,6 +1968,17 @@ def download_videos(
         # 所需时长立即停止。生成结果是一次性的本地图片文件，也不参与 24
         # 小时搜索缓存——缓存会让不同任务反复拿到同一张图。
         return _download_videos_openai_image_on_demand(
+            task_id=task_id,
+            search_terms=search_terms,
+            video_aspect=video_aspect,
+            audio_duration=audio_duration,
+            max_clip_duration=max_clip_duration,
+            material_directory=material_directory,
+        )
+    if source == "pixabay_image":
+        # Pixabay 图片库搜索，用于没有真实视频素材的题材（如恐龙）。免费
+        # 无按次计费，但仍按需停止以避免下载用不到的图片。
+        return _download_videos_pixabay_image_on_demand(
             task_id=task_id,
             search_terms=search_terms,
             video_aspect=video_aspect,

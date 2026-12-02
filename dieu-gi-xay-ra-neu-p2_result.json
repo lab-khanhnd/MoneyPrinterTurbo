@@ -1,0 +1,102 @@
+[
+ {
+  "index": 11,
+  "subject": "11-viet-nam-mat-internet-1-ngay",
+  "task_id": "67fe7ff1-4b98-4f6d-b790-104f515ebcb2",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "VIỆT NAM MẤT INTERNET 1 NGÀY?",
+  "t2": "CHUYỆN NÀY SUÝT XẢY RA...",
+  "status": "audio_done"
+ },
+ {
+  "index": 12,
+  "subject": "12-ca-nuoc-mat-dien-1-tuan",
+  "task_id": "2e618fed-8e5d-46cf-97f7-30a71548d45e",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "CẢ NƯỚC MẤT ĐIỆN 1 TUẦN?",
+  "t2": "GIỜ THỨ 4 MỚI ĐÁNG LO...",
+  "status": "audio_done"
+ },
+ {
+  "index": 13,
+  "subject": "13-tat-internet-dien-thoai-2-tuan",
+  "task_id": "58253c5e-5798-416e-b46b-c5e7f1894305",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "TẮT 4G TRÊN ĐIỆN THOẠI 2 TUẦN?",
+  "t2": "NÃO BẠN TRẺ LẠI BAO NHIÊU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 14,
+  "subject": "14-mat-khau-cua-ban-la-123456",
+  "task_id": "df1339d3-f163-46aa-ad73-b301336a2821",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "MẬT KHẨU CỦA BẠN LÀ 123456?",
+  "t2": "HACKER CẦN BAO LÂU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 15,
+  "subject": "15-lo-chuyen-tien-cho-lua-dao",
+  "task_id": "b8b4ef6d-d769-4a0f-a29a-b2671ebcbed6",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "LỠ CHUYỂN TIỀN CHO LỪA ĐẢO?",
+  "t2": "10 PHÚT SAU TIỀN Ở ĐÂU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 16,
+  "subject": "16-tiet-kiem-50k-moi-ngay-tu-20-tuoi",
+  "task_id": "1da73add-7683-443f-9b29-6adcd0ea1155",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "BỎ ỐNG 50K MỖI NGÀY TỪ 20 TUỔI?",
+  "t2": "60 TUỔI CÓ MẤY TỶ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 17,
+  "subject": "17-giau-100-trieu-duoi-goi-20-nam",
+  "task_id": "1ee8216b-2b8b-4125-a546-f9642b30e3e6",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "GIẤU 100 TRIỆU DƯỚI GỐI 20 NĂM?",
+  "t2": "MUA ĐƯỢC MẤY CHỈ VÀNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 18,
+  "subject": "18-ca-nuoc-cung-rut-tien-ngan-hang",
+  "task_id": "c038d6e9-a307-4640-b214-34bbe697bdb3",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "CẢ NƯỚC CÙNG RÚT TIỀN 1 NGÀY?",
+  "t2": "NGÂN HÀNG CÓ ĐỦ TIỀN KHÔNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 19,
+  "subject": "19-gps-toan-cau-tat-1-ngay",
+  "task_id": "615ad00a-5849-4d09-bb61-e2c9cb0633f9",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "GPS TOÀN CẦU TẮT 1 NGÀY?",
+  "t2": "KHÔNG CHỈ MẤT BẢN ĐỒ...",
+  "status": "audio_done"
+ },
+ {
+  "index": 20,
+  "subject": "20-trung-vietlott-345-ty",
+  "task_id": "8f03d229-8235-4d54-a10d-221def9efa97",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "TRÚNG VIETLOTT 345 TỶ?",
+  "t2": "CẦM VỀ ĐƯỢC BAO NHIÊU?",
+  "status": "audio_done"
+ }
+]

@@ -1,9 +1,11 @@
 import math
 import os
 import re
+import shutil
 import socket
 import threading
 import time
+import unicodedata
 from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
 from functools import partial
 from os import path
@@ -314,7 +316,7 @@ def generate_terms(task_id, params, video_script):
     if not video_terms:
         # 开启素材按文案顺序匹配后，关键词本身也必须按脚本叙事顺序生成；
         # 否则后续即使顺序下载和顺序拼接，也只能复用一组全局主题词，
-        # 无法改善“后面内容的画面提前出现”的问题。
+        # 无法改善"后面内容的画面提前出现"的问题。
         video_terms = llm.generate_terms(
             video_subject=params.video_subject,
             video_script=video_script,
@@ -844,7 +846,20 @@ def generate_final_videos(
         video_music_provider is not None
         and bgm_service.should_use_bgm(params.bgm_type, params.bgm_volume)
     )
-    # 多视频生成默认会打散素材以增加差异；但“按文案顺序匹配素材”追求的是
+    # Pre-resolve random BGM once so every output video in this task uses the same
+    # background track. Without this, generate_video() calls get_bgm_file() on each
+    # loop iteration and random.choice() picks a different file every time, producing
+    # inconsistent music when video_count > 1.
+    if (
+        not video_music_provider
+        and bgm_service.should_use_bgm(params.bgm_type, params.bgm_volume)
+        and params.bgm_type == "random"
+        and not params.bgm_file
+    ):
+        _resolved_bgm = video.get_bgm_file(bgm_type="random", bgm_file="")
+        if _resolved_bgm:
+            params.bgm_file = _resolved_bgm
+    # 多视频生成默认会打散素材以增加差异；但"按文案顺序匹配素材"追求的是
     # 时间线稳定性和可解释性，所以开启后所有输出都使用顺序拼接。
     if params.match_materials_to_script:
         video_concat_mode = VideoConcatMode.sequential
@@ -1281,6 +1296,41 @@ def _schedule_cross_post(
     return None
 
 
+def _slugify_subject(subject: str, max_length: int = 50) -> str:
+    """Turn a (possibly Vietnamese) video subject into a filesystem-friendly slug."""
+    de_specialed = (subject or "").replace("đ", "d").replace("Đ", "D")
+    normalized = unicodedata.normalize("NFKD", de_specialed)
+    ascii_only = normalized.encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", ascii_only).strip("-").lower()
+    return slug[:max_length].strip("-") or "video"
+
+
+def _export_videos_to_downloads(
+    task_id: str, video_paths: list, subject: str = ""
+) -> None:
+    """Copy each generated final video into ~/Downloads/video-fb for easy access."""
+    subfolder = os.environ.get("MPT_EXPORT_SUBFOLDER", "").strip()
+    base_dir = path.join(path.expanduser("~"), "Downloads", "video-fb")
+    export_dir = path.join(base_dir, subfolder) if subfolder else base_dir
+    try:
+        os.makedirs(export_dir, exist_ok=True)
+    except OSError as e:
+        logger.warning(f"failed to create export directory {export_dir}: {e}")
+        return
+
+    slug = _slugify_subject(subject)
+    for idx, video_path in enumerate(video_paths, start=1):
+        if not path.exists(video_path):
+            continue
+        suffix = f"-{idx}" if len(video_paths) > 1 else ""
+        dest_path = path.join(export_dir, f"{slug}{suffix}.mp4")
+        try:
+            shutil.copy2(video_path, dest_path)
+            logger.info(f"exported video to {dest_path}")
+        except OSError as e:
+            logger.warning(f"failed to export video {video_path} to Downloads: {e}")
+
+
 def _run_pipeline(
     task_id,
     params: VideoParams,
@@ -1525,6 +1575,7 @@ def _run_pipeline(
     logger.success(
         f"task {task_id} finished, generated {len(final_video_paths)} videos."
     )
+    _export_videos_to_downloads(task_id, final_video_paths, subject=params.video_subject)
 
     # 7. 先完成视频生成任务，再按需提交跨平台发布。第三方上传可能耗时
     # 数分钟，不应阻塞视频结果返回，也不能反向影响已经生成的成片。

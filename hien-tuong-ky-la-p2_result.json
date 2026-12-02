@@ -1,0 +1,102 @@
+[
+ {
+  "index": 11,
+  "subject": "11-may-morning-glory-1000-km",
+  "task_id": "fc81ad68-f155-48e5-902d-99eb298ce671",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "ĐÁM MÂY DÀI 1.000 KM?",
+  "t2": "AI DÁM CƯỠI LÊN NÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 12,
+  "subject": "12-ho-xanh-great-blue-hole",
+  "task_id": "7bd93a67-f971-4556-9dfe-57870404970b",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "HỐ XANH GIỮA BIỂN?",
+  "t2": "DƯỚI ĐÁY CÓ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 13,
+  "subject": "13-song-trieu-tien-duong",
+  "task_id": "540f61f7-bcda-4ccf-9455-6fe9dd8a3fbf",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "SÓNG CHẠY NGƯỢC VÀO SÔNG?",
+  "t2": "NGƯỜI DÂN GỌI NÓ LÀ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 14,
+  "subject": "14-set-catatumbo-297-dem",
+  "task_id": "58b08198-93a0-4ba9-801d-3f508f853e22",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "NƠI CÓ SÉT GẦN NHƯ MỖI ĐÊM?",
+  "t2": "THỦY THỦ DÙNG NÓ LÀM GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 15,
+  "subject": "15-lua-xanh-kawah-ijen",
+  "task_id": "3671baba-564d-47e0-b24a-27bd47eb3b50",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "NÚI LỬA PHUN LỬA XANH?",
+  "t2": "BÍ MẬT LÀ THỨ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 16,
+  "subject": "16-ho-hillier-mau-hong",
+  "task_id": "d3b8e836-299c-4207-a521-9d523b63afdc",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "HỒ NƯỚC MÀU HỒNG?",
+  "t2": "NHƯNG GIỜ THÌ SAO?",
+  "status": "audio_done"
+ },
+ {
+  "index": 17,
+  "subject": "17-tuyet-dua-hau",
+  "task_id": "8672054e-f152-468a-8408-3f7195cd77bb",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "TUYẾT MÀU HỒNG?",
+  "t2": "THỨ GÌ ĐANG SỐNG TRONG ĐÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 18,
+  "subject": "18-ba-mat-troi-cung-luc",
+  "task_id": "499073ad-3b46-43c7-bbc1-1a05d4bce9db",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "3 MẶT TRỜI CÙNG LÚC?",
+  "t2": "MỘT VỊ VUA ĐÃ DỰA VÀO NÓ",
+  "status": "audio_done"
+ },
+ {
+  "index": 19,
+  "subject": "19-bong-bong-bang-ho-abraham",
+  "task_id": "864a6a01-054c-4007-926b-f312a6cabbc0",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "BONG BÓNG ĐÓNG BĂNG DƯỚI HỒ?",
+  "t2": "BÊN TRONG LÀ GÌ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 20,
+  "subject": "20-vien-mua-da-gan-1-kg",
+  "task_id": "58de4d8d-fc88-48fc-89a9-f59de23815e2",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "VIÊN MƯA ĐÁ NẶNG GẦN 1 KG?",
+  "t2": "VÌ SAO NÓ TO ĐƯỢC THẾ?",
+  "status": "audio_done"
+ }
+]

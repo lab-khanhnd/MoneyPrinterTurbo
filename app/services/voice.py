@@ -316,6 +316,154 @@ def parse_gemini_voice_name(voice_name: str | None) -> str:
     return (voice_name or "").split(":", 1)[1].split("-", 1)[0].strip()
 
 
+# 后缀 -Bac / -Nam 表示越南语北部 / 南部口音（如 gemini:Charon-Bac）。Gemini TTS 没有
+# 口音参数，只能用自然语言指令控制，因此在请求文本前加一句朗读指令。
+GEMINI_ACCENT_PROMPTS = {
+    "bac": "Đọc đoạn sau bằng giọng nam miền Bắc, chuẩn Hà Nội, nhịp nhanh, hào hứng như người dẫn chương trình khoa học:",
+    "nam": "Đọc đoạn sau bằng giọng nam miền Nam, chuẩn Sài Gòn, nhịp nhanh, hào hứng như người dẫn chương trình khoa học:",
+}
+
+
+def get_gemini_style_prompt(voice_name: str | None) -> str:
+    if not is_gemini_voice(voice_name or ""):
+        return ""
+    parts = (voice_name or "").split(":", 1)[1].split("-", 1)
+    if len(parts) < 2:
+        return ""
+    return GEMINI_ACCENT_PROMPTS.get(parts[1].strip().lower(), "")
+
+
+def _gemini_word_timeline(audio_file: str, text: str):
+    """
+    Gemini 不返回逐词时间。它朗读时会在句读处稍作停顿，所以这里检测音频里的
+    静音段，把脚本断句边界吸附到最接近“按字数比例估算位置”的静音上；句内词
+    时间按字数比例分配。字幕文字始终来自脚本本身，不依赖语音识别（Whisper
+    在本机 CPU 上转写 1 分钟音频要 20 分钟以上，无法用于批量生产）。
+
+    Returns: (words, offsets_100ns, snapped_ratio, chars_per_second)
+    """
+    from pydub import AudioSegment
+    from pydub.silence import detect_silence
+
+    _configure_pydub_ffmpeg(AudioSegment)
+    seg = AudioSegment.from_file(audio_file)
+    total = len(seg) / 1000.0
+    silences = [
+        (a / 1000.0, b / 1000.0)
+        for a, b in detect_silence(seg, min_silence_len=120, silence_thresh=seg.dBFS - 16)
+    ]
+    speech_start = silences[0][1] if silences and silences[0][0] <= 0.01 else 0.0
+    speech_end = silences[-1][0] if silences and silences[-1][1] >= total - 0.01 else total
+    inner = [(a, b) for a, b in silences if a > speech_start and b < speech_end]
+
+    lines = [l for l in utils.split_string_by_punctuations(_format_text(text)) if l.strip()]
+
+    def weight(line):
+        return max(len(re.sub(r"[_\W]+", "", line)), 1)
+
+    weights = [weight(l) for l in lines]
+    n_bounds = len(lines) - 1
+
+    def solve(rate):
+        # 动态规划：为每个断句边界选一个静音段（严格递增），使每句“实际时长 /
+        # 按字数估算时长”的对数偏差平方和最小。逐个贪心吸附会把句中换气停顿
+        # 误当成句读，导致相邻两句一长一短；全局求解能避免这种错位。
+        # 较长的静音更像句读，给少量奖励。
+        def line_cost(k, t0, t1):
+            dur = max(t1 - t0, 0.05)
+            expected = weights[k] / rate
+            return math.log(dur / expected) ** 2 * min(1.0, weights[k] / 12)
+
+        m = len(inner)
+        INF = float("inf")
+        # cost[k][j]: 第 k 个边界落在静音 j 时，前 k+1 句的最小代价
+        cost = [[INF] * m for _ in range(n_bounds)]
+        back = [[-1] * m for _ in range(n_bounds)]
+        for k in range(n_bounds):
+            for j in range(k, m - (n_bounds - 1 - k)):
+                a, b = inner[j]
+                bonus = 0.3 * min(b - a, 0.6)
+                if k == 0:
+                    cost[k][j] = line_cost(0, speech_start, a) - bonus
+                    continue
+                for i in range(k - 1, j):
+                    if cost[k - 1][i] == INF:
+                        continue
+                    c = cost[k - 1][i] + line_cost(k, inner[i][1], a) - bonus
+                    if c < cost[k][j]:
+                        cost[k][j], back[k][j] = c, i
+        best_j, best = -1, INF
+        for j in range(m):
+            if cost[n_bounds - 1][j] == INF:
+                continue
+            c = cost[n_bounds - 1][j] + line_cost(n_bounds, inner[j][1], speech_end)
+            if c < best:
+                best, best_j = c, j
+        if best_j < 0:
+            return None
+        chosen = [best_j]
+        for k in range(n_bounds - 1, 0, -1):
+            chosen.append(back[k][chosen[-1]])
+        return [inner[j] for j in reversed(chosen)]
+
+    bounds = None
+    if n_bounds > 0 and len(inner) >= n_bounds:
+        rate = sum(weights) / max(speech_end - speech_start, 0.1)
+        for _ in range(2):
+            bounds = solve(rate)
+            if not bounds:
+                break
+            spoken = (speech_end - speech_start) - sum(b - a for a, b in bounds)
+            rate = sum(weights) / max(spoken, 0.1)
+    snapped = n_bounds if bounds else 0
+    if not bounds:
+        # 静音段不够时退回按字数比例切分
+        bounds, acc = [], 0
+        for k in range(n_bounds):
+            acc += weights[k]
+            t = speech_start + (speech_end - speech_start) * acc / sum(weights)
+            bounds.append((t, t))
+
+    spans = []
+    for k in range(len(lines)):
+        line_start = speech_start if k == 0 else bounds[k - 1][1]
+        line_end = speech_end if k == len(lines) - 1 else bounds[k][0]
+        spans.append([line_start, line_end])
+    # 局部修正：模型在两句之间没有明显停顿时，DP 可能吸附到一个很短的换气点，
+    # 造成相邻两句一句极快、一句极慢。只有一句明显快于整体语速、相邻一句又明显
+    # 慢于整体语速时，才按字数重新切分两句的合并区间（保留原有的句间静音长度）。
+    spoken_total = sum(b - a for a, b in spans)
+    overall = sum(weights) / max(spoken_total, 0.1)
+    for k in range(len(lines) - 1):
+        a0, a1 = spans[k]
+        b0, b1 = spans[k + 1]
+        ra = weights[k] / max(a1 - a0, 0.05) / overall
+        rb = weights[k + 1] / max(b1 - b0, 0.05) / overall
+        if (ra > 1.7 and rb < 0.6) or (rb > 1.7 and ra < 0.6):
+            gap = min(b0 - a1, 0.3)
+            total_speech = (b1 - a0) - gap
+            cut = a0 + total_speech * weights[k] / (weights[k] + weights[k + 1])
+            spans[k][1] = cut
+            spans[k + 1][0] = cut + gap
+
+    words, offsets = [], []
+    for k, line in enumerate(lines):
+        line_start, line_end = spans[k]
+        tokens = line.split() or [line]
+        tw = [weight(t) for t in tokens]
+        acc = 0
+        for t, w in zip(tokens, tw):
+            s0 = line_start + (line_end - line_start) * acc / sum(tw)
+            acc += w
+            s1 = line_start + (line_end - line_start) * acc / sum(tw)
+            words.append(t)
+            offsets.append((int(s0 * 10_000_000), int(max(s1, s0 + 0.01) * 10_000_000)))
+
+    ratio = snapped / n_bounds if n_bounds else 1.0
+    cps = sum(weights) / max(speech_end - speech_start, 0.1)
+    return words, offsets, ratio, cps
+
+
 def is_mimo_voice(voice_name: str):
     """检查是否是 Xiaomi MiMo TTS 的声音"""
     return voice_name.startswith("mimo:")
@@ -500,7 +648,14 @@ def tts(
         # 格式: gemini:voice-Style；也继续兼容旧的 gemini:voice-Gender。
         voice = parse_gemini_voice_name(voice_name)
         if voice:
-            return gemini_tts(text, voice, voice_rate, voice_file, voice_volume)
+            return gemini_tts(
+                text,
+                voice,
+                voice_rate,
+                voice_file,
+                voice_volume,
+                style_prompt=get_gemini_style_prompt(voice_name),
+            )
         else:
             logger.error(f"Invalid gemini voice name format: {voice_name}")
             return None
@@ -1112,6 +1267,7 @@ def gemini_tts(
     voice_rate: float,
     voice_file: str,
     voice_volume: float = 1.0,
+    style_prompt: str = "",
 ) -> Union[SubMaker, None]:
     """
     使用Google Gemini TTS生成语音
@@ -1119,7 +1275,8 @@ def gemini_tts(
     Args:
         text: 要转换的文本
         voice_name: 语音名称，如 "Zephyr", "Puck" 等
-        voice_rate: 语音速率（当前未使用）
+        voice_rate: 语音速率（导出时用 ffmpeg atempo 实现）
+        style_prompt: 朗读指令（如越南语南北口音），拼在文本前发送
         voice_file: 输出音频文件路径
         voice_volume: 音频音量（当前未使用）
         
@@ -1139,8 +1296,7 @@ def gemini_tts(
             logger.error("Gemini API key is not set")
             return None
 
-        logger.info(f"start, voice name: {voice_name}, try: 1")
-
+        contents = f"{style_prompt}\n{text}" if style_prompt else text
         generation_config = types.GenerateContentConfig(
             response_modalities=["AUDIO"],
             speech_config=types.SpeechConfig(
@@ -1152,78 +1308,74 @@ def gemini_tts(
             ),
         )
 
-        # google-genai 使用统一 Client 调用文本和 TTS 模型。上下文管理器确保
-        # 请求结束后释放 HTTP 连接，同时保留原有 PCM 转码和字幕时间轴逻辑。
-        with genai.Client(api_key=api_key) as client:
-            response = client.models.generate_content(
-                model="gemini-2.5-flash-preview-tts",
-                contents=text,
-                config=generation_config,
-            )
+        for attempt in range(4):
+            logger.info(f"start, voice name: {voice_name}, try: {attempt + 1}")
+            try:
+                # google-genai 使用统一 Client 调用文本和 TTS 模型。上下文管理器确保
+                # 请求结束后释放 HTTP 连接，同时保留原有 PCM 转码和字幕时间轴逻辑。
+                with genai.Client(api_key=api_key) as client:
+                    response = client.models.generate_content(
+                        model="gemini-2.5-flash-preview-tts",
+                        contents=contents,
+                        config=generation_config,
+                    )
+                audio_data = None
+                if response.candidates and response.candidates[0].content:
+                    for part in response.candidates[0].content.parts:
+                        if getattr(part, "inline_data", None):
+                            audio_data = part.inline_data.data
+                            break
+                if not audio_data:
+                    logger.error("No audio data found in Gemini TTS response")
+                    time.sleep(5)
+                    continue
+                if isinstance(audio_data, str):
+                    audio_data = base64.b64decode(audio_data)
 
-        # 检查响应
-        if not response.candidates or not response.candidates[0].content:
-            logger.error("No audio content received from Gemini TTS")
-            return None
-            
-        # 获取音频数据
-        audio_data = None
-        for part in response.candidates[0].content.parts:
-            if hasattr(part, 'inline_data') and part.inline_data:
-                audio_data = part.inline_data.data
-                break
-                
-        if not audio_data:
-            logger.error("No audio data found in response")
-            return None
-            
-        # 音频数据已经是原始字节，不需要base64解码
-        if isinstance(audio_data, str):
-            # 如果是字符串，则需要base64解码
-            audio_bytes = base64.b64decode(audio_data)
-        else:
-            # 如果已经是字节，直接使用
-            audio_bytes = audio_data
-        
-        # 尝试不同的音频格式 - Gemini可能返回不同的格式
-        audio_segment = None
-        
-        # Gemini返回Linear PCM格式，按照文档参数解析
-        try:
-            audio_segment = AudioSegment.from_file(
-                io.BytesIO(audio_bytes), 
-                format="raw",
-                frame_rate=24000,  # Gemini TTS默认采样率
-                channels=1,        # 单声道
-                sample_width=2     # 16-bit
-            )
-        except Exception as e:
-            logger.error(f"Failed to load PCM audio: {e}")
-            return None
-        
-        # API、CLI 或测试可以直接把尚不存在的嵌套目录作为输出位置。这里在
-        # 真正写文件前统一创建父目录，避免一次成功的 Gemini 请求最后因为
-        # 本地路径不存在而丢失结果，也让该 provider 与其他 TTS 实现行为一致。
-        ensure_file_path_exists(voice_file)
+                # Gemini返回Linear PCM格式（24kHz、单声道、16-bit）
+                audio_segment = AudioSegment.from_file(
+                    io.BytesIO(audio_data),
+                    format="raw",
+                    frame_rate=24000,
+                    channels=1,
+                    sample_width=2,
+                )
 
-        # pydub 会返回打开的输出文件对象。批量生成时若不主动关闭，文件描述符
-        # 会持续累积，并在 Windows 上增加后续覆盖或删除音频文件失败的概率。
-        exported_audio = audio_segment.export(voice_file, format="mp3")
-        exported_audio.close()
-        
-        logger.info(f"completed, output file: {voice_file}")
-        
-        # Gemini 拿不到 edge_tts 那种逐词边界事件，因此这里退回到
-        # 项目原有的 `subs/offset` 兼容结构，至少保证后续字幕与时长
-        # 计算链路可继续工作。
-        sub_maker = ensure_legacy_submaker_fields(SubMaker())
-        audio_duration = len(audio_segment) / 1000.0  # 转换为秒
-        return populate_legacy_submaker_with_full_text(
-            sub_maker=sub_maker,
-            text=text,
-            audio_duration_seconds=audio_duration,
-        )
-        
+                # API、CLI 或测试可以直接把尚不存在的嵌套目录作为输出位置。
+                ensure_file_path_exists(voice_file)
+                # Gemini 没有语速参数，用 ffmpeg atempo 调速（不改变音高）。
+                export_params = []
+                if voice_rate and abs(voice_rate - 1.0) > 0.01:
+                    export_params = ["-filter:a", f"atempo={voice_rate}"]
+                exported_audio = audio_segment.export(
+                    voice_file, format="mp3", parameters=export_params
+                )
+                exported_audio.close()
+
+                words, offsets, ratio, cps = _gemini_word_timeline(voice_file, text)
+                logger.info(
+                    f"gemini timeline: {ratio:.0%} sentence breaks on pauses, {cps:.1f} chars/s"
+                )
+                # 语速异常慢通常是模型把朗读指令也念了出来或重复朗读；停顿吸附率低
+                # 说明断句和音频对不上。两种情况重试比带着错位字幕继续更安全。
+                if ratio < 0.7 or cps < 9:
+                    logger.warning("gemini narration does not match the script, retrying")
+                    continue
+
+                sub_maker = ensure_legacy_submaker_fields(SubMaker())
+                sub_maker.subs = words
+                sub_maker.offset = offsets
+                logger.info(f"completed, output file: {voice_file}")
+                return sub_maker
+            except Exception as e:
+                logger.error(f"Gemini TTS attempt failed, error: {str(e)}")
+                # 免费档按天限额（PerDay）用完后要等到次日重置，重试只会白白等待。
+                if "RESOURCE_EXHAUSTED" in str(e) and "PerDay" in str(e):
+                    logger.error("Gemini TTS daily quota exhausted, stop retrying until it resets")
+                    return None
+                time.sleep(15 * (attempt + 1))
+        return None
+
     except ImportError as e:
         logger.error(f"Missing required package for Gemini TTS: {str(e)}. Please install: pip install pydub")
         return None

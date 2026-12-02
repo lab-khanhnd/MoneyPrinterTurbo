@@ -1,0 +1,102 @@
+[
+ {
+  "index": 1,
+  "subject": "01-rua-jonathan-hon-190-tuoi",
+  "task_id": "21c2138f-679b-4b9c-b831-f6eb2550eeb6",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "CHÚ RÙA SỐNG TỪ NĂM 1832?",
+  "t2": "AI ĐANG NUÔI NÓ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 2,
+  "subject": "02-bo-co-ten-cho-nhieu-sua-hon",
+  "task_id": "b0b99c20-8a21-4014-b1c9-32c3c2788768",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "BÒ ĐƯỢC GỌI TÊN CHO NHIỀU SỮA?",
+  "t2": "THÊM BAO NHIÊU LÍT?",
+  "status": "audio_done"
+ },
+ {
+  "index": 3,
+  "subject": "03-ech-go-dong-bang-song-lai",
+  "task_id": "37ead17d-544f-4435-8132-59e7578b620f",
+  "bgm": "Fun in the Sun - Chris Haugen.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "ẾCH ĐÓNG BĂNG RỒI SỐNG LẠI?",
+  "t2": "TIM NÓ ĐI ĐÂU?",
+  "status": "audio_done"
+ },
+ {
+  "index": 4,
+  "subject": "04-ca-he-doi-gioi-tinh",
+  "task_id": "fab34d52-0872-40d2-bdcc-eb55cf4c3186",
+  "bgm": "Girasol - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "CÁ HỀ ĐỔI GIỚI TÍNH?",
+  "t2": "NẾU BỐ NEMO CÒN SỐNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 5,
+  "subject": "05-ong-nhay-chi-duong-den-hoa",
+  "task_id": "960d607b-40fb-4edb-a396-add6ad4e9058",
+  "bgm": "Little Samba - Quincas Moreira.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "ONG NHẢY ĐỂ CHỈ ĐƯỜNG?",
+  "t2": "CÁC BẠN HIỂU THẾ NÀO?",
+  "status": "audio_done"
+ },
+ {
+  "index": 6,
+  "subject": "06-hai-ly-dap-850-met-nhin-tu-vu-tru",
+  "task_id": "4788461d-b58c-456a-af63-9e7b1f93e8c3",
+  "bgm": "Old MacDonald - The Green Orbs.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "ĐẬP DÀI 850 MÉT DO HẢI LY?",
+  "t2": "NHÌN THẤY TỪ VŨ TRỤ?",
+  "status": "audio_done"
+ },
+ {
+  "index": 7,
+  "subject": "07-cuu-nho-mat-50-con-trong-2-nam",
+  "task_id": "3a85a2b9-9772-4210-a19b-91a6fb2b35fb",
+  "bgm": "Sad Eyed Waltz - Telecasted.mp3",
+  "voice": "gemini:Puck-Bac",
+  "t1": "CỪU NHỚ MẶT 2 NĂM?",
+  "t2": "NHẬN RA CẢ NGƯỜI NỔI TIẾNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 8,
+  "subject": "08-gau-truc-99-phan-tram-tre-bo-thit",
+  "task_id": "df6aa3a8-12e8-4db3-95c5-bf85e467d8c6",
+  "bgm": "Snack Time - The Green Orbs.mp3",
+  "voice": "gemini:Charon-Nam",
+  "t1": "GẤU TRÚC BỎ THỊT VÌ GÌ?",
+  "t2": "GEN NÀO ĐÃ HỎNG?",
+  "status": "audio_done"
+ },
+ {
+  "index": 9,
+  "subject": "09-lon-choi-game-bang-can-dieu-khien",
+  "task_id": "f64ea639-3678-4dda-8c10-7eba76976abf",
+  "bgm": "Brain Trust - Wayne Jones.mp3",
+  "voice": "gemini:Charon-Bac",
+  "t1": "LỢN CHƠI GAME BẰNG CẦN GẠT?",
+  "t2": "CHÚNG HIỂU LUẬT CHƠI?",
+  "status": "audio_done"
+ },
+ {
+  "index": 10,
+  "subject": "10-oc-sen-14000-chiec-rang",
+  "task_id": "50e47d7c-0ca8-44e6-9127-95d941dea2e3",
+  "bgm": "Dove Love - Quincas Moreira.mp3",
+  "voice": "gemini:Puck-Nam",
+  "t1": "ỐC SÊN CÓ 14.000 CHIẾC RĂNG?",
+  "t2": "RĂNG NÀO BỀN NHẤT?",
+  "status": "audio_done"
+ }
+]
